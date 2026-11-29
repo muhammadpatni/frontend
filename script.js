@@ -2,6 +2,10 @@
 
 /* ---------- API ---------- */
 const base_url = "http://localhost:5227/Datasouce";
+// Optimizer endpoint: POST /Datasouce/OPTIMIZE
+const OPTIMIZER_REQUEST_KEY = "logiroute.optimizer-request";
+// Optimizer limits from the API request contract.
+const OPTIMIZER_OPTIONS = { maxStatesPerLayer: 25000000000000000, maxExecutionMilliseconds: 3000000000000000000 };
 
 async function GetData(params) {
   try {
@@ -25,9 +29,9 @@ async function GetData(params) {
 
 /* ---------- Page routes (ready for future backend/page integration) ---------- */
 const PAGES = {
-  "input-shipment": { label: "Input Shipment",  url: "index.html", ready: true  },
-  "processing":     { label: "Processing",      url: null,         ready: false },
-  "shipment-output":{ label: "Shipment Output", url: null,         ready: false }
+  "input-shipment": { label: "Input Shipment", url: "index.html", ready: true },
+  "processing": { label: "Processing", url: "processing.html", ready: true },
+  "shipment-output": { label: "Shipment Output", url: "shipment-output.html", ready: true }
 };
 
 /* ---------- Section 1: Header & Navigation ---------- */
@@ -62,8 +66,8 @@ const Navigation = (() => {
    section keeps working with the same references. */
 const CONTAINERS = [];   // { id, type, weightCapacityKg, volumeCapacityM3 }
 const WAREHOUSES = [];   // { id, name, maxWeightKg, maxVolumeM3 }
-const COMPANIES  = [];   // { id, name }
-const PRODUCTS   = [];   // { id, companyId, name, weightKg, volumeM3, price }
+const COMPANIES = [];   // { id, name }
+const PRODUCTS = [];   // { id, companyId, name, weightKg, volumeM3, price }
 
 const COMPANY_BY_ID = {};
 const PRODUCT_BY_ID = {};
@@ -74,8 +78,8 @@ const CURRENCY = "Rs";
 const TABLES = {
   containers: "Containers",
   warehouses: "Warehouses",
-  products:   "Products",
-  companies:  "Companies"
+  products: "Products",
+  companies: "Companies"
 };
 
 /* ---------- Key mapping (API keys -> keys used by the UI) ---------- */
@@ -86,13 +90,14 @@ const pick = (row, ...keys) => {
   return undefined;
 };
 const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+const bool = (value) => value === true || value === 1 || String(value).toLowerCase() === "true" || String(value) === "1";
 const asRows = (result) => (Array.isArray(result) ? result : (result && (result.data || result.Data)) || []);
 
 const mapContainer = (r) => ({
-  id: String(pick(r, "ContainerID", "ContainerId")),
-  type: pick(r, "ContainerName") ?? "Container",
-  weightCapacityKg: num(pick(r, "MaxWeight")),
-  volumeCapacityM3: num(pick(r, "MaxVolume"))
+  id: String(pick(r, "ContainerID", "ContainerId", "containerID", "containerId", "ID", "Id")),
+  type: pick(r, "ContainerName", "containerName", "Name", "name") ?? "Container",
+  weightCapacityKg: num(pick(r, "MaxWeight", "maxWeight", "MaxWeightKg", "maxWeightKg", "WeightCapacity", "weightCapacity", "CapacityWeight")),
+  volumeCapacityM3: num(pick(r, "MaxVolume", "maxVolume", "MaxVolumeM3", "maxVolumeM3", "VolumeCapacity", "volumeCapacity", "CapacityVolume"))
 });
 
 const mapWarehouse = (r) => ({
@@ -103,12 +108,15 @@ const mapWarehouse = (r) => ({
 });
 
 const mapProduct = (r) => ({
-  id: String(pick(r, "ProductID", "ProductId")),
+  id: String(pick(r, "ProductID", "ProductId", "productID", "productId", "ID", "Id")),
   companyId: String(pick(r, "CompanyID", "CompanyId")),
   name: pick(r, "ProductName") ?? "Product",
-  weightKg: num(pick(r, "Weight")),
-  volumeM3: num(pick(r, "Volume")),
-  price: num(pick(r, "Price"))
+  weightKg: num(pick(r, "Weight", "weight", "WeightKg", "weightKg", "ProductWeight")),
+  volumeM3: num(pick(r, "Volume", "volume", "VolumeM3", "volumeM3", "ProductVolume")),
+  // Support either database's Price field or optimizer sample's Value field.
+  price: num(pick(r, "Price", "price", "Value", "value")),
+  // Preserve the database's mandatory setting when a product is selected.
+  isMandatory: bool(pick(r, "IsMandatory", "isMandatory", "Mandatory"))
 });
 
 /* Companies keys not final yet: CompanyID + CompanyName expected */
@@ -125,8 +133,8 @@ async function fetchAllData() {
 
   CONTAINERS.length = 0; CONTAINERS.push(...asRows(containers).map(mapContainer));
   WAREHOUSES.length = 0; WAREHOUSES.push(...asRows(warehouses).map(mapWarehouse));
-  COMPANIES.length  = 0; COMPANIES.push(...asRows(companies).map(mapCompany));
-  PRODUCTS.length   = 0; PRODUCTS.push(...asRows(products).map(mapProduct));
+  COMPANIES.length = 0; COMPANIES.push(...asRows(companies).map(mapCompany));
+  PRODUCTS.length = 0; PRODUCTS.push(...asRows(products).map(mapProduct));
 
   Object.keys(COMPANY_BY_ID).forEach((k) => delete COMPANY_BY_ID[k]);
   Object.keys(PRODUCT_BY_ID).forEach((k) => delete PRODUCT_BY_ID[k]);
@@ -142,12 +150,12 @@ const companyOf = (companyId) => COMPANY_BY_ID[companyId] || { id: companyId, na
 const ICONS = {
   container: '<rect x="2.5" y="6" width="19" height="12" rx="1"/><path d="M6.5 6v12M10.5 6v12M14.5 6v12M18.5 6v12"/>',
   warehouse: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6M8 17h8"/>',
-  weight:    '<path d="M6 8h12l2 12H4L6 8z"/><circle cx="12" cy="5.5" r="2.5"/>',
-  volume:    '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
-  location:  '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
-  check:     '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  close:     '<path d="M6 6l12 12M18 6L6 18"/>',
-  chevron:   '<path d="M6 9l6 6 6-6"/>'
+  weight: '<path d="M6 8h12l2 12H4L6 8z"/><circle cx="12" cy="5.5" r="2.5"/>',
+  volume: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  location: '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>'
 };
 
 const icon = (name) =>
@@ -170,7 +178,7 @@ const escapeHtml = (value) =>
 /* ---------- Reusable searchable multi-select dropdown with removable tags ---------- */
 function createMultiSelect(config) {
   const { rootId, type, label, labelIcon, itemIcon, placeholder, noun, items,
-          getTitle, getStats, getSearchText } = config;
+    getTitle, getStats, getSearchText } = config;
 
   const selectedIds = new Set();   // insertion order = order of the tags
   let visible = [];
@@ -212,11 +220,11 @@ function createMultiSelect(config) {
 
     optionsEl.innerHTML = visible.length
       ? visible.map((item, index) => {
-          const selected = selectedIds.has(item.id);
-          const stats = getStats(item)
-            .map((stat) => `<span class="ms__stat">${icon(stat.icon)}${escapeHtml(stat.text)}</span>`)
-            .join("");
-          return `<li class="ms__option${selected ? " is-selected" : ""}${index === activeIndex ? " is-active" : ""}"
+        const selected = selectedIds.has(item.id);
+        const stats = getStats(item)
+          .map((stat) => `<span class="ms__stat">${icon(stat.icon)}${escapeHtml(stat.text)}</span>`)
+          .join("");
+        return `<li class="ms__option${selected ? " is-selected" : ""}${index === activeIndex ? " is-active" : ""}"
                       role="option" id="${rootId}-opt-${index}" data-id="${escapeHtml(item.id)}" aria-selected="${selected}">
             <span class="ms__option-icon">${icon(itemIcon)}</span>
             <span class="ms__option-main">
@@ -225,7 +233,7 @@ function createMultiSelect(config) {
             </span>
             <span class="ms__option-check">${icon("check")}</span>
           </li>`;
-        }).join("")
+      }).join("")
       : `<li class="ms__empty">No ${noun} match your search.</li>`;
 
     if (activeIndex >= 0) {
@@ -281,7 +289,7 @@ function createMultiSelect(config) {
   function handleKeydown(event) {
     switch (event.key) {
       case "ArrowDown": event.preventDefault(); open(); moveActive(1); break;
-      case "ArrowUp":   event.preventDefault(); open(); moveActive(-1); break;
+      case "ArrowUp": event.preventDefault(); open(); moveActive(-1); break;
       case "Enter":
         if (isOpen && activeIndex >= 0 && visible[activeIndex]) {
           event.preventDefault();
@@ -325,12 +333,12 @@ function createMultiSelect(config) {
         <ul class="ms__options" role="listbox" aria-multiselectable="true" aria-label="${escapeHtml(label)}"></ul>
       </div>`;
 
-    control   = root.querySelector(".ms__control");
-    input     = root.querySelector(".ms__input");
-    chipsEl   = root.querySelector(".ms__chips");
-    menu      = root.querySelector(".ms__menu");
+    control = root.querySelector(".ms__control");
+    input = root.querySelector(".ms__input");
+    chipsEl = root.querySelector(".ms__chips");
+    menu = root.querySelector(".ms__menu");
     optionsEl = root.querySelector(".ms__options");
-    countEl   = root.querySelector(".ms__count");
+    countEl = root.querySelector(".ms__count");
 
     control.addEventListener("click", (event) => {
       const removeBtn = event.target.closest(".ms__chip-remove");
@@ -429,10 +437,10 @@ const SelectionSection = (() => {
 /* ===================== Section 3: Product Selection Grid ===================== */
 
 Object.assign(ICONS, {
-  box:      '<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  box: '<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   boxCheck: '<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M8.5 12.5l2.5 2.5 4.5-4.5"/>',
-  company:  '<path d="M4 21V5l8-2v18"/><path d="M12 9l8 2v10"/><path d="M8 8h.01M8 12h.01M8 16h.01"/>',
-  price:    '<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/>'
+  company: '<path d="M4 21V5l8-2v18"/><path d="M12 9l8 2v10"/><path d="M8 8h.01M8 12h.01M8 16h.01"/>',
+  price: '<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/>'
 });
 
 /* ---------- Searchable single-select dropdown (company filter) ---------- */
@@ -472,9 +480,9 @@ function createCompanySelect(config) {
 
     optionsEl.innerHTML = visible.length
       ? visible.map((c, index) => {
-          const selected = c.id === selectedId;
-          const count = PRODUCTS.filter((p) => p.companyId === c.id).length;
-          return `<li class="ms__option${selected ? " is-selected" : ""}${index === activeIndex ? " is-active" : ""}"
+        const selected = c.id === selectedId;
+        const count = PRODUCTS.filter((p) => p.companyId === c.id).length;
+        return `<li class="ms__option${selected ? " is-selected" : ""}${index === activeIndex ? " is-active" : ""}"
                       role="option" id="${rootId}-opt-${index}" data-id="${escapeHtml(c.id)}" aria-selected="${selected}">
             <span class="ms__option-icon">${icon("company")}</span>
             <span class="ms__option-main">
@@ -485,7 +493,7 @@ function createCompanySelect(config) {
             </span>
             <span class="ms__option-check">${icon("check")}</span>
           </li>`;
-        }).join("")
+      }).join("")
       : `<li class="ms__empty">No companies match your search.</li>`;
 
     if (activeIndex >= 0) {
@@ -535,7 +543,7 @@ function createCompanySelect(config) {
   function handleKeydown(event) {
     switch (event.key) {
       case "ArrowDown": event.preventDefault(); open(); moveActive(1); break;
-      case "ArrowUp":   event.preventDefault(); open(); moveActive(-1); break;
+      case "ArrowUp": event.preventDefault(); open(); moveActive(-1); break;
       case "Enter":
         if (isOpen && activeIndex >= 0 && visible[activeIndex]) {
           event.preventDefault();
@@ -576,12 +584,12 @@ function createCompanySelect(config) {
         <ul class="ms__options" role="listbox" aria-label="Company Selection"></ul>
       </div>`;
 
-    control   = root.querySelector(".ms__control");
-    input     = root.querySelector(".ms__input");
-    chipsEl   = root.querySelector(".ms__chips");
-    menu      = root.querySelector(".ms__menu");
+    control = root.querySelector(".ms__control");
+    input = root.querySelector(".ms__input");
+    chipsEl = root.querySelector(".ms__chips");
+    menu = root.querySelector(".ms__menu");
     optionsEl = root.querySelector(".ms__options");
-    countEl   = root.querySelector(".ms__count");
+    countEl = root.querySelector(".ms__count");
 
     control.addEventListener("click", (event) => {
       if (event.target.closest(".ms__chip-remove")) {
@@ -637,10 +645,10 @@ const ProductSection = (() => {
   let gridEl, metaEl, infoEl, footerEl, companySelect;
 
   const SUMMARY_ITEMS = [
-    { key: "count",  label: "Total Selected Products", icon: "boxCheck" },
-    { key: "weight", label: "Total Weight",            icon: "weight" },
-    { key: "volume", label: "Total Volume",            icon: "volume" },
-    { key: "value",  label: "Total Product Value",     icon: "price" }
+    { key: "count", label: "Total Selected Products", icon: "boxCheck" },
+    { key: "weight", label: "Total Weight", icon: "weight" },
+    { key: "volume", label: "Total Volume", icon: "volume" },
+    { key: "value", label: "Total Product Value", icon: "price" }
   ];
 
   function getProductsByCompany(companyId) {
@@ -670,7 +678,8 @@ const ProductSection = (() => {
 
   function selectProduct(id) {
     if (!PRODUCT_BY_ID[id] || selection.has(id)) return;
-    selection.set(id, { mandatory: false });
+    // A user can still change this from the product card after selection.
+    selection.set(id, { mandatory: PRODUCT_BY_ID[id].isMandatory });
     afterChange(id);
   }
 
@@ -785,10 +794,10 @@ const ProductSection = (() => {
   function renderSummary() {
     const t = calculateTotals();
     const values = {
-      count:  String(t.count),
+      count: String(t.count),
       weight: `${formatWeight(t.weightKg)} kg`,
       volume: `${formatVolume(t.volumeM3)} m\u00B3`,
-      value:  formatMoney(t.value)
+      value: formatMoney(t.value)
     };
     footerEl.querySelectorAll("[data-total]").forEach((el) => {
       el.textContent = values[el.dataset.total];
@@ -802,9 +811,9 @@ const ProductSection = (() => {
   }
 
   function init() {
-    gridEl   = document.getElementById("product-grid");
-    metaEl   = document.getElementById("product-meta");
-    infoEl   = document.getElementById("company-info");
+    gridEl = document.getElementById("product-grid");
+    metaEl = document.getElementById("product-meta");
+    infoEl = document.getElementById("company-info");
     footerEl = document.getElementById("summary-footer");
     if (!gridEl || !footerEl) return;
 
@@ -856,7 +865,7 @@ const ProductSection = (() => {
 const SHIPMENT_STORAGE_KEY = "logiroute.shipment";   // read this key on the Processing page
 
 Object.assign(ICONS, {
-  alert:       '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v5M12 17.5h.01"/>',
+  alert: '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v5M12 17.5h.01"/>',
   checkCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-5.5"/>'
 });
 
@@ -866,8 +875,8 @@ const ShipmentSection = (() => {
   function collect() {
     const containers = SelectionSection.getSelectedContainers();
     const warehouses = SelectionSection.getSelectedWarehouses();
-    const products   = ProductSection.getSelectedProducts();
-    const totals     = ProductSection.calculateTotals();
+    const products = ProductSection.getSelectedProducts();
+    const totals = ProductSection.calculateTotals();
 
     const companyMap = new Map();
     products.forEach((p) => {
@@ -902,7 +911,7 @@ const ShipmentSection = (() => {
       `<div class="ss-stat"><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
     const chips = b.chips.length
       ? b.chips.map((c) =>
-          `<span class="ss-chip${c.mandatory ? " ss-chip--mandatory" : ""}" title="${escapeHtml(c.title || c.text)}">${escapeHtml(c.text)}</span>`).join("")
+        `<span class="ss-chip${c.mandatory ? " ss-chip--mandatory" : ""}" title="${escapeHtml(c.title || c.text)}">${escapeHtml(c.text)}</span>`).join("")
       : `<span class="ss-empty">${b.empty}</span>`;
     return `<section class="ss-block">
       <header class="ss-block__head">
@@ -952,7 +961,7 @@ const ShipmentSection = (() => {
           ["Mandatory", String(d.mandatoryCount)],
           ["Weight", `${formatWeight(d.totals.weightKg)} kg`],
           ["Volume", `${formatVolume(d.totals.volumeM3)} m\u00B3`],
-          ["Value",  formatMoney(d.totals.value)]
+          ["Value", formatMoney(d.totals.value)]
         ],
         chips: d.products.map((p) => ({
           text: p.name,
@@ -980,57 +989,74 @@ const ShipmentSection = (() => {
     msgEl.innerHTML = "";
   }
 
+  // This runs before session storage, navigation, and the fetch call.
+  function validateMandatoryCapacity(d) {
+    const mandatory = d.products.filter((product) => product.mandatory === true);
+    const mandatoryWeight = round3(mandatory.reduce((sum, product) => sum + num(product.weightKg), 0));
+    const mandatoryVolume = round3(mandatory.reduce((sum, product) => sum + num(product.volumeM3), 0));
+    const capacityWeight = round3(d.containers.reduce((sum, container) => sum + num(container.weightCapacityKg), 0));
+    const capacityVolume = round3(d.containers.reduce((sum, container) => sum + num(container.volumeCapacityM3), 0));
+    const messages = [];
+
+    if (mandatoryWeight > capacityWeight) {
+      messages.push(`Mandatory products exceed selected container weight capacity by ${formatWeight(round3(mandatoryWeight - capacityWeight))} kg (mandatory ${formatWeight(mandatoryWeight)} kg, capacity ${formatWeight(capacityWeight)} kg).`);
+    }
+    if (mandatoryVolume > capacityVolume) {
+      messages.push(`Mandatory products exceed selected container volume capacity by ${formatVolume(round3(mandatoryVolume - capacityVolume))} m³ (mandatory ${formatVolume(mandatoryVolume)} m³, capacity ${formatVolume(capacityVolume)} m³).`);
+    }
+    return messages;
+  }
+
   function validate(d) {
     const missing = [];
     if (!d.containers.length) missing.push("No container selected. Select at least one container.");
+    if (!d.products.length) missing.push("No product selected. Select at least one product.");
     if (!d.warehouses.length) missing.push("No warehouse selected. Select at least one warehouse.");
-    if (!d.products.length)   missing.push("No product selected. Select at least one product.");
-
-    const capacity = [];
-    if (d.containers.length && d.products.length) {
-      const overW = round3(d.totals.weightKg - d.containerCapacity.weightKg);
-      const overV = round3(d.totals.volumeM3 - d.containerCapacity.volumeM3);
-      if (overW > 0) {
-        capacity.push(`Weight exceeds container capacity by ${formatWeight(overW)} kg `
-          + `(products ${formatWeight(d.totals.weightKg)} kg, containers ${formatWeight(d.containerCapacity.weightKg)} kg).`);
-      }
-      if (overV > 0) {
-        capacity.push(`Volume exceeds container capacity by ${formatVolume(overV)} m\u00B3 `
-          + `(products ${formatVolume(d.totals.volumeM3)} m\u00B3, containers ${formatVolume(d.containerCapacity.volumeM3)} m\u00B3).`);
-      }
-    }
-
     if (missing.length) {
-      return { ok: false, type: "error", title: "Cannot start processing", messages: missing.concat(capacity) };
+      return { ok: false, type: "error", title: "Cannot start processing", messages: missing };
     }
-    if (capacity.length) {
-      return {
-        ok: false, type: "warn", title: "Capacity exceeded",
-        messages: capacity.concat("Add containers or deselect some products. Nothing was removed automatically.")
-      };
+
+    // Mandatory products must fit before the optimizer is called. Optional
+    // products are intentionally excluded; the backend decides their allocation.
+    const messages = validateMandatoryCapacity(d);
+    if (messages.length) {
+      return { ok: false, type: "error", title: "Mandatory products do not fit", messages };
     }
+
     return { ok: true };
   }
 
-  function buildShipment(d) {
+  // Convert UI selections to exactly the request shape expected by /Datasouce/OPTIMIZE.
+  function buildOptimizerRequest(d) {
     return {
-      id: `SHP-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      containers: d.containers.map((c) => ({ ...c })),
-      warehouses: d.warehouses.map((w) => ({ ...w })),
-      companies: d.companies,
-      products: d.products,
-      mandatoryProductIds: d.products.filter((p) => p.mandatory).map((p) => p.id),
-      totals: {
-        products: d.totals,
-        mandatoryCount: d.mandatoryCount,
-        containerCapacity: d.containerCapacity,
-        warehouseCapacity: d.warehouseCapacity
-      }
+      products: d.products.map((p) => ({
+        productID: Number(p.id),
+        productName: p.name,
+        value: p.price,
+        weight: p.weightKg,
+        volume: p.volumeM3,
+        isMandatory: p.mandatory
+      })),
+      // Selected containers serve as the optimizer's trucks and define its capacities.
+      trucks: d.containers.map((c) => ({
+        truckID: Number(c.id),
+        truckName: c.type,
+        maxWeight: c.weightCapacityKg,
+        maxVolume: c.volumeCapacityM3
+      })),
+      // Warehouses are included as extra context for the backend. The optimizer
+      // contract can ignore this property if it does not use warehouse data.
+      warehouses: d.warehouses.map((w) => ({
+        warehouseID: Number(w.id),
+        warehouseName: w.name,
+        maxWeight: w.maxWeightKg,
+        maxVolume: w.maxVolumeM3
+      })),
+      options: { ...OPTIMIZER_OPTIONS }
     };
   }
 
-  function getShipment() { return buildShipment(collect()); }
+  function getShipment() { return buildOptimizerRequest(collect()); }
 
   function loadStoredShipment() {
     try {
@@ -1048,9 +1074,10 @@ const ShipmentSection = (() => {
       return;
     }
 
-    const shipment = buildShipment(d);
+    const shipment = buildOptimizerRequest(d);
     try {
       sessionStorage.setItem(SHIPMENT_STORAGE_KEY, JSON.stringify(shipment));
+      sessionStorage.setItem(OPTIMIZER_REQUEST_KEY, JSON.stringify(shipment));
     } catch (error) {
       showMessage("error", "Shipment data could not be saved",
         ["Browser storage is unavailable. Please check the browser settings and try again."]);
@@ -1059,16 +1086,7 @@ const ShipmentSection = (() => {
 
     document.dispatchEvent(new CustomEvent("shipment:ready", { detail: shipment }));
 
-    const page = PAGES["processing"];
-    if (page && page.ready && page.url) {
-      window.location.href = page.url;
-      return;
-    }
-    showMessage("ok", "Shipment ready for processing", [
-      `${d.containers.length} container(s), ${d.warehouses.length} warehouse(s), `
-        + `${d.totals.count} product(s) (${d.mandatoryCount} mandatory).`,
-      "Shipment data is saved. The Processing page is not available yet."
-    ]);
+    window.location.href = PAGES.processing.url;
   }
 
   function onSelectionChange() {
@@ -1077,10 +1095,10 @@ const ShipmentSection = (() => {
   }
 
   function init() {
-    gridEl   = document.getElementById("ss-grid");
+    gridEl = document.getElementById("ss-grid");
     statusEl = document.getElementById("ss-status");
-    btnEl    = document.getElementById("start-btn");
-    msgEl    = document.getElementById("shipment-msg");
+    btnEl = document.getElementById("start-btn");
+    msgEl = document.getElementById("shipment-msg");
     if (!gridEl || !btnEl) return;
 
     btnEl.addEventListener("click", start);
@@ -1095,6 +1113,8 @@ const ShipmentSection = (() => {
 
 /* ===================== App start: load API data, then init sections ===================== */
 async function bootstrap() {
+  if (document.body.dataset.page === "processing") return;
+  if (document.body.dataset.page === "shipment-output") return;
   const gridEl = document.getElementById("product-grid");
   const metaEl = document.getElementById("product-meta");
 
@@ -1105,7 +1125,7 @@ async function bootstrap() {
     await fetchAllData();
   } catch (error) {
     gridEl.innerHTML = `<div class="ps-empty ps-error">
-      <p>Data load nahi ho saka: ${escapeHtml(error.message)}</p>
+      <p>Unable to load data: ${escapeHtml(error.message)}</p>
       <button type="button" class="ps-retry" id="retry-btn">Retry</button>
     </div>`;
     document.getElementById("retry-btn").addEventListener("click", bootstrap);
@@ -1118,6 +1138,7 @@ async function bootstrap() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  if (document.body.dataset.page === "shipment-output") return;
   Navigation.init();
   bootstrap();
 });

@@ -1032,6 +1032,8 @@ const ShipmentSection = (() => {
       products: d.products.map((p) => ({
         productID: Number(p.id),
         productName: p.name,
+        companyID: Number(p.companyId),
+        companyName: p.companyName,
         value: p.price,
         weight: p.weightKg,
         volume: p.volumeM3,

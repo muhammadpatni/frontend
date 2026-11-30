@@ -205,6 +205,61 @@ td.rs{color:var(--o-dk)}
 .response-eyebrow{color:var(--o-dk)}
 .response-nested{background:#FFF8EB;border-color:var(--tint)}
 .response-chips span{background:var(--tag);border-color:var(--tag-line)}
+
+/* ===== Layout v2: same app shell as the input page ===== */
+.app{max-width:1760px;margin:0 auto}
+.main-nav{display:flex;align-items:center;gap:6px;padding:4px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:999px}
+.nav-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;text-decoration:none;color:#475569;background:transparent;border:1px solid transparent;border-radius:999px;transition:background-color .2s ease,color .2s ease}
+.nav-btn__icon{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn:hover{background:var(--tint);color:var(--o-ink)}
+.nav-btn.is-active,.nav-btn.is-active:hover{color:var(--o-ink);background:var(--tag);border-color:var(--tag-line);box-shadow:0 2px 8px rgba(255,140,0,.18)}
+.nav-btn:focus-visible{outline:3px solid rgba(255,140,0,.5);outline-offset:2px}
+
+.page-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:18px 2px 0}
+.page-title{font-size:28px;font-weight:800;letter-spacing:-.6px;line-height:1.15}
+.page-sub{margin-top:3px;font-size:14px;color:var(--muted)}
+.master-view{padding-top:14px}
+
+/* result banner */
+
+/* KPI strip: hero tile + five stats */
+.kpis{grid-template-columns:minmax(230px,1.35fr) repeat(5,minmax(150px,1fr));gap:12px}
+.kpi:first-child{background:linear-gradient(135deg,#C2570C 0%,#E26A00 100%);border:0;box-shadow:0 12px 26px rgba(194,87,12,.28)}
+.kpi:first-child small{color:#FFEAD0;font-weight:700}
+.kpi:first-child b,.kpi:first-child b.money{color:#fff;font-size:26px}
+.kpi:first-child .ico{background:rgba(255,255,255,.2);color:#fff}
+@media(max-width:1280px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:first-child{grid-column:span 3}}
+@media(max-width:620px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:first-child{grid-column:span 2}}
+
+/* two-column body */
+.cols{grid-template-columns:minmax(0,1fr) 380px;gap:18px}
+.side{position:sticky;top:16px;margin-top:40px}
+@media(max-width:980px){.side{position:static;margin-top:0}}
+
+/* truck cards */
+.t-count{margin-left:8px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--o-ink);background:#fff;border:1px solid var(--tag-line);border-radius:999px}
+tbody tr:nth-child(even) td{background:#FFFCF7}
+tbody tr:hover td{background:#FFF6E5}
+td,th{padding-top:12px;padding-bottom:12px}
+.truck-foot span{padding:4px 12px;background:#fff;border:1px solid var(--line);border-radius:999px}
+
+/* ===== Many trucks: collapsible cards, scrolling side panel ===== */
+.truck-head{cursor:pointer;user-select:none;gap:10px}
+.truck-head:hover{background:linear-gradient(90deg,#FFF3DC,#FFE7BF)}
+.truck-head:focus-visible{outline:3px solid rgba(255,140,0,.5);outline-offset:-3px}
+.truck-head .val{margin-left:auto}
+.t-mini{margin-left:8px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.chev{width:30px;height:30px;flex:none;display:grid;place-items:center;color:var(--o-dk);background:#fff;border:1px solid var(--tag-line);border-radius:9px;transition:transform .2s ease}
+.chev svg{width:18px;height:18px}
+.truck.is-collapsed .chev{transform:rotate(-90deg)}
+.truck.is-collapsed .meters,.truck.is-collapsed .tbl-wrap,.truck.is-collapsed .truck-foot{display:none}
+.truck.is-collapsed .truck-head{border-bottom:0}
+.h-actions{margin-left:auto;display:flex;gap:8px}
+.h .t-count{margin-left:4px}
+.side{max-height:calc(100vh - 32px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--tag-line) transparent}
+.side .chips{max-height:210px;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+@media(max-width:980px){.side{max-height:none;overflow:visible}}
+@media(max-width:700px){.t-mini{display:none}.h-actions .btn{padding:6px 10px}}
 </style>
 </head>
 <body data-page="shipment-output">
@@ -212,12 +267,19 @@ td.rs{color:var(--o-dk)}
 
   <header class="top">
     <div class="logo"><img src="logo.jpeg" alt="LogiRoute logo">LogiRoute</div>
+  </header>
+
+  <div class="page-bar">
+    <div>
+      <h1 class="page-title">Shipment Output</h1>
+      <p class="page-sub">Optimized truck allocation, totals and algorithm analysis.</p>
+    </div>
   <nav class="tabs master-tabs" aria-label="Main sections">
     <button class="tab master-tab active" type="button" data-master-tab="container" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>Container</button>
     <button class="tab master-tab" type="button" data-master-tab="warehouse" aria-selected="false">Warehouse</button>
     <button class="tab master-tab" type="button" data-master-tab="shipment" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h11v10H2zM13 10h5l4 3v3h-9M6 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z"/></svg>Shipment</button>
   </nav>
-  </header>
+  </div>
 
   <section id="master-container" class="master-view active">
     <nav class="tabs subtabs" aria-label="Container output details">
@@ -250,6 +312,7 @@ td.rs{color:var(--o-dk)}
 <script>
 const CURRENCY   = "Rs";
 const RESULT_KEY = "logiroute.optimizer-result";
+const DATA_API_URL = "http://localhost:5227/Datasouce";
 
 /* ============ HELPERS ============ */
 const $roots = {
@@ -260,9 +323,24 @@ const $roots = {
 // Existing truck renderer uses this primary section.
 const $root = $roots.trucks;
 const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const num = (n,d=2) => Number(n ?? 0).toLocaleString(undefined,{maximumFractionDigits:d});
+const num = (n,d=2) => { const x = typeof n === "string" ? parseFloat(n.replace(/,/g,"")) : Number(n ?? 0); return (Number.isFinite(x) ? x : 0).toLocaleString(undefined,{maximumFractionDigits:d}); };
 const pct = n => Number(n ?? 0).toFixed(1).replace(/\.0$/,"") + "%";
-const pick = (o,k) => o?.[k] ?? o?.[k.charAt(0).toLowerCase()+k.slice(1)]; // PascalCase / camelCase dono chalein
+const keyOf = k => String(k).toLowerCase().replace(/[^a-z0-9]/g,"");
+// Case-insensitive lookup: ProductId / productID / product_id sab chalenge.
+const pick = (o,k) => {
+  if(!o || typeof o !== "object") return undefined;
+  if(o[k] !== undefined) return o[k];
+  const target = keyOf(k);
+  for(const key of Object.keys(o)) if(keyOf(key) === target) return o[key];
+  return undefined;
+};
+const isObj = x => x !== null && typeof x === "object" && !Array.isArray(x);
+const toNum = v => {
+  if(v === undefined || v === null || v === "") return undefined;
+  const x = typeof v === "number" ? v : parseFloat(String(v).replace(/,/g,""));
+  return Number.isFinite(x) ? x : undefined;
+};
+const sumOf = (list,key) => list.reduce((total,item) => total + (toNum(item[key]) || 0), 0);
 
 // Normalize camelCase API JSON (including nested arrays) for the result renderer.
 function normalizeApiKeys(value){
@@ -272,18 +350,6 @@ function normalizeApiKeys(value){
     key ? key[0].toUpperCase()+key.slice(1) : key,
     normalizeApiKeys(item)
   ]));
-}
-
-// Support API responses wrapped as { data: ... }, { result: ... }, etc.
-function unwrapApiResult(value){
-  let current = value;
-  for(let i=0;i<4 && current && typeof current === "object";i++){
-    if(Array.isArray(current.Trucks) || Array.isArray(current.trucks)) return current;
-    const next = current.data ?? current.Data ?? current.result ?? current.Result ?? current.response ?? current.Response;
-    if(!next || next === current) break;
-    current = next;
-  }
-  return current;
 }
 
 // Read API fields regardless of casing, while allowing a few common backend names.
@@ -298,34 +364,184 @@ function arrayOf(object, ...keys){
   const value = read(object, ...keys);
   return Array.isArray(value) ? value : [];
 }
-function getTrucks(result){
-  return arrayOf(result, "Trucks", "TruckAllocations", "TruckAssignments", "Containers", "Allocations", "Assignments");
+
+/* ---------- find the truck list + product list wherever the backend put them ---------- */
+const TRUCK_KEYS = ["Trucks","TruckAllocations","TruckAssignments","TruckResults","TruckLoads","TruckPlans","LoadedTrucks","Containers","ContainerResults","Allocations","Assignments","Loads","Results","Plan"];
+const PRODUCT_KEYS = ["Products","AllocatedProducts","AssignedProducts","LoadedProducts","SelectedProducts","AssignedItems","Items","ProductList","Cargo","Load","ProductIDs","ProductIds","AssignedProductIds","LoadedProductIds","ItemIds"];
+
+function findProductList(truck){
+  if(!isObj(truck)) return [];
+  for(const key of PRODUCT_KEYS){
+    const value = pick(truck, key);
+    if(Array.isArray(value)) return value;
+  }
+  for(const value of Object.values(truck)){
+    if(Array.isArray(value) && value.length && value.every(isObj) &&
+       value.some(item => /name|id|weight|value/i.test(Object.keys(item).join(" ")))) return value;
+  }
+  return [];
+}
+function looksLikeTruck(item){
+  return isObj(item) && (findProductList(item).length > 0 || /truck|container|maxweight|capacity/i.test(Object.keys(item).join(" ")));
+}
+function findTruckList(object, deep = true, depth = 0){
+  if(Array.isArray(object)) return object.length && object.every(looksLikeTruck) ? object : [];
+  if(!isObj(object) || depth > 3) return [];
+  for(const key of TRUCK_KEYS){
+    const value = pick(object, key);
+    if(Array.isArray(value) && value.length && value.every(isObj)) return value;
+    if(isObj(value)){ // dictionary: { "Truck 1": { products: [...] } }
+      const entries = Object.entries(value);
+      if(entries.length && entries.every(([,item]) => isObj(item)) && entries.some(([,item]) => findProductList(item).length))
+        return entries.map(([name,item]) => ({ TruckName: name, ...item }));
+    }
+  }
+  for(const value of Object.values(object)){
+    if(Array.isArray(value) && value.length && value.every(isObj) && value.some(item => findProductList(item).length)) return value;
+  }
+  if(deep) for(const value of Object.values(object)){
+    if(value && typeof value === "object"){
+      const found = findTruckList(value, true, depth + 1);
+      if(found.length) return found;
+    }
+  }
+  return [];
+}
+
+// Support API responses wrapped as { data: ... }, { result: ... }, etc.
+function unwrapApiResult(value){
+  let current = value;
+  for(let i=0;i<4 && current && typeof current === "object";i++){
+    if(findTruckList(current, false).length) return current;
+    const next = current.data ?? current.Data ?? current.result ?? current.Result ?? current.response ?? current.Response;
+    if(!next || next === current) break;
+    current = next;
+  }
+  return current;
+}
+function getTrucks(result){ return findTruckList(result, false); }
+
+/* ---------- original request (products + trucks) used to fill any missing details ---------- */
+function loadRequest(){
+  try{ return JSON.parse(sessionStorage.getItem("logiroute.optimizer-request") || "null"); }
+  catch{ return null; }
+}
+function indexById(root, idKeys, test){
+  const map = new Map();
+  (function walk(node, depth){
+    if(!node || typeof node !== "object" || depth > 7) return;
+    if(Array.isArray(node)){ node.forEach(item => walk(item, depth + 1)); return; }
+    const id = read(node, ...idKeys);
+    if(id !== undefined && test(node)) map.set(String(id), node);
+    Object.values(node).forEach(item => walk(item, depth + 1));
+  })(root, 0);
+  return map;
 }
 
 // Convert differing backend response names into the one shape used by this UI.
 function normalizeResult(result){
   const source = normalizeApiKeys(unwrapApiResult(result)) || {};
-  const trucks = getTrucks(source).map(truck => ({
-    TruckName: read(truck, "TruckName", "ContainerName", "Name") ?? "Truck",
-    TotalValue: read(truck, "TotalValue", "Value"),
-    UsedWeight: read(truck, "UsedWeight", "TotalWeight", "LoadedWeight"),
-    UsedVolume: read(truck, "UsedVolume", "TotalVolume", "LoadedVolume"),
-    MaxWeight: read(truck, "MaxWeight", "WeightCapacity"),
-    MaxVolume: read(truck, "MaxVolume", "VolumeCapacity"),
-    WeightUtilizationPercent: read(truck, "WeightUtilizationPercent", "WeightUsagePercent"),
-    VolumeUtilizationPercent: read(truck, "VolumeUtilizationPercent", "VolumeUsagePercent"),
-    RemainingWeight: read(truck, "RemainingWeight"),
-    RemainingVolume: read(truck, "RemainingVolume"),
-    Products: arrayOf(truck, "Products", "AllocatedProducts", "AssignedProducts", "AssignedItems", "Items").map(product => ({
-      ProductID: read(product, "ProductID", "ID", "Id"),
-      ProductName: read(product, "ProductName", "Name") ?? "Product",
-      Weight: read(product, "Weight"), Volume: read(product, "Volume"),
-      Value: read(product, "Value", "Price"), IsMandatory: Boolean(read(product, "IsMandatory", "Mandatory"))
-    }))
-  }));
-  return { ...source, Trucks: trucks };
+  const request = loadRequest();
+  const productIndex = request ? indexById(request, ["ProductID","ProductId","Id"], o => read(o,"Weight","Volume","Value","Price") !== undefined) : new Map();
+  const truckIndex = request ? indexById(request, ["TruckID","TruckId","ContainerID","ContainerId","Id"], o => read(o,"MaxWeight","WeightCapacity","MaxVolume","VolumeCapacity") !== undefined) : new Map();
+
+  const trucks = getTrucks(source).map((truck, index) => {
+    const truckId = read(truck, "TruckID", "ContainerID", "Id");
+    const fromRequest = truckIndex.get(String(truckId)) || {};
+    const products = findProductList(truck).map(raw => {
+      let item = isObj(raw) ? { ...raw } : { ProductID: raw };
+      const nested = read(item, "Product", "Item");
+      if(isObj(nested)) item = { ...nested, ...item };
+      const id = read(item, "ProductID", "ID", "Id");
+      const known = productIndex.get(String(id)) || {};
+      const get = (...keys) => read(item, ...keys) ?? read(known, ...keys);
+      return {
+        ProductID: id,
+        CompanyID: get("CompanyID", "CompanyId"),
+        CompanyName: get("CompanyName", "Company"),
+        ProductName: get("ProductName", "Name", "ItemName", "Title") ?? (id !== undefined ? `Product ${id}` : "Product"),
+        Weight: get("Weight", "TotalWeight", "ItemWeight"),
+        Volume: get("Volume", "TotalVolume", "ItemVolume"),
+        Value: get("Value", "Price", "Profit", "TotalValue", "Cost"),
+        IsMandatory: Boolean(get("IsMandatory", "Mandatory", "Required"))
+      };
+    });
+
+    const maxWeight = toNum(read(truck, "MaxWeight", "WeightCapacity", "CapacityWeight", "Capacity")) ?? toNum(read(fromRequest, "MaxWeight", "WeightCapacity"));
+    const maxVolume = toNum(read(truck, "MaxVolume", "VolumeCapacity", "CapacityVolume")) ?? toNum(read(fromRequest, "MaxVolume", "VolumeCapacity"));
+    const usedWeight = toNum(read(truck, "UsedWeight", "TotalWeight", "LoadedWeight", "CurrentWeight", "WeightUsed")) ?? sumOf(products, "Weight");
+    const usedVolume = toNum(read(truck, "UsedVolume", "TotalVolume", "LoadedVolume", "CurrentVolume", "VolumeUsed")) ?? sumOf(products, "Volume");
+    const givenW = toNum(read(truck, "WeightUtilizationPercent", "WeightUtilization", "WeightUsagePercent", "WeightPercent"));
+    const givenV = toNum(read(truck, "VolumeUtilizationPercent", "VolumeUtilization", "VolumeUsagePercent", "VolumePercent"));
+    return {
+      TruckName: read(truck, "TruckName", "ContainerName", "Name") ?? read(fromRequest, "TruckName", "ContainerName", "Name") ?? `Truck ${truckId ?? index + 1}`,
+      TotalValue: toNum(read(truck, "TotalValue", "Value", "TotalProfit", "Profit", "TotalPrice")) ?? sumOf(products, "Value"),
+      UsedWeight: usedWeight, UsedVolume: usedVolume, MaxWeight: maxWeight, MaxVolume: maxVolume,
+      WeightUtilizationPercent: maxWeight > 0 ? usedWeight / maxWeight * 100 : givenW,
+      VolumeUtilizationPercent: maxVolume > 0 ? usedVolume / maxVolume * 100 : givenV,
+      RemainingWeight: toNum(read(truck, "RemainingWeight", "RemainingCapacityWeight")) ?? (maxWeight !== undefined ? maxWeight - usedWeight : undefined),
+      RemainingVolume: toNum(read(truck, "RemainingVolume", "RemainingCapacityVolume")) ?? (maxVolume !== undefined ? maxVolume - usedVolume : undefined),
+      Products: products
+    };
+  });
+
+  // Totals: use what the API sends, otherwise calculate from the trucks.
+  const sumMaxW = sumOf(trucks, "MaxWeight"), sumMaxV = sumOf(trucks, "MaxVolume");
+  const wPct = sumMaxW > 0 ? sumOf(trucks, "UsedWeight") / sumMaxW * 100 : toNum(read(source, "WeightUtilizationPercent", "WeightUtilization", "OverallWeightUtilization"));
+  const vPct = sumMaxV > 0 ? sumOf(trucks, "UsedVolume") / sumMaxV * 100 : toNum(read(source, "VolumeUtilizationPercent", "VolumeUtilization", "OverallVolumeUtilization"));
+  const unassignedRaw = read(source, "UnassignedOptionalProductIds", "UnassignedProductIds", "UnassignedOptionalProducts", "UnassignedProducts", "UnassignedItems");
+  const unassigned = Array.isArray(unassignedRaw)
+    ? unassignedRaw.map(item => isObj(item) ? (read(item, "ProductID", "Id") ?? read(item, "ProductName", "Name")) : item)
+    : undefined;
+  const execution = read(source, "ExecutionMilliseconds", "ExecutionTimeMs", "ExecutionTimeMilliseconds", "ElapsedMilliseconds", "ExecutionTime", "ElapsedTime", "TimeTaken");
+  const analysis = (name, ...aliases) => read(source, name, ...aliases);
+
+  return {
+    ...source,
+    Trucks: trucks,
+    TotalValue: toNum(read(source, "TotalValue", "TotalProfit", "OptimalValue", "MaxValue", "BestValue")) ?? sumOf(trucks, "TotalValue"),
+    WeightUtilizationPercent: wPct,
+    VolumeUtilizationPercent: vPct,
+    BalancedUtilizationPercent: toNum(read(source, "BalancedUtilizationPercent", "BalancedUtilization")) ?? (wPct !== undefined && vPct !== undefined ? (wPct + vPct) / 2 : undefined),
+    TotalTrucks: toNum(read(source, "TotalTrucks", "TrucksUsed", "TruckCount", "TotalContainers")) ?? (trucks.filter(t => t.Products.length).length || trucks.length),
+    ExecutionMilliseconds: toNum(execution) ?? execution,
+    UnassignedOptionalProductIds: unassigned ?? [],
+    ProblemClassification: analysis("ProblemClassification", "Classification", "ProblemType"),
+    GrowthCategory: analysis("GrowthCategory", "ComplexityCategory"),
+    GrowthRate: analysis("GrowthRate", "TimeComplexity", "Complexity"),
+    ApproximatePossibleAssignments: analysis("ApproximatePossibleAssignments", "PossibleAssignments"),
+    Log10PossibleAssignments: analysis("Log10PossibleAssignments", "Log10Assignments"),
+    GrowthFormula: analysis("GrowthFormula", "Formula")
+  };
 }
 
+async function loadCompanyNames(companyIds){
+  const ids = [...new Set(companyIds
+    .map(id => Number(id))
+    .filter(Number.isSafeInteger))];
+  if(!ids.length) return new Map();
+
+  const response = await fetch(DATA_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      tablename: "Companies",
+      Whereclause: ` WHERE CompanyID IN (${ids.join(",")})`
+    })
+  });
+  const result = await response.json();
+  if(!response.ok){
+    throw new Error(result.Error || result.Message || `Company lookup failed: HTTP ${response.status}`);
+  }
+  if(!Array.isArray(result)) throw new Error("Company lookup returned an invalid response.");
+
+  return new Map(result.map(company => [
+    String(read(company, "CompanyID", "CompanyId", "Id")),
+    read(company, "CompanyName", "Name")
+  ]).filter(([id, name]) => id !== "undefined" && name !== undefined && name !== null));
+}
+
+const fmtMs = v => (typeof v === "number" || toNum(v) !== undefined) ? `${num(v,0)} ms` : esc(v ?? "-");
 const I = {
   box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>',
   weight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l2 13H4L6 8zM9 8a3 3 0 116 0"/></svg>',
@@ -363,21 +579,24 @@ function meter(label, used, max, percent, unit){
   </div>`;
 }
 
-function truckCard(t){
+function truckCard(t, index = 0, all = []){
+  const collapsed = all.length > 3 && index > 0;
   const prods = (t.Products||[]).map(p=>`
     <tr>
       <td class="name">${esc(p.ProductName)} <small style="color:var(--muted);font-weight:600">#${esc(p.ProductID)}</small></td>
+      <td>${esc(p.CompanyName ?? "-")}</td>
       <td class="n">${num(p.Weight)} kg</td>
       <td class="n">${num(p.Volume)} m³</td>
       <td class="n rs">${CURRENCY} ${num(p.Value)}</td>
       <td><span class="tag ${p.IsMandatory?"m":""}">${p.IsMandatory?"Mandatory":"Optional"}</span></td>
-    </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted)">No products loaded in this truck</td></tr>`;
+    </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted)">No products loaded in this truck</td></tr>`;
 
   return `
-  <article class="card">
-    <div class="truck-head">
-      <div class="t">${I.truck}${esc(t.TruckName)}</div>
+  <article class="card truck${collapsed ? " is-collapsed" : ""}">
+    <div class="truck-head" role="button" tabindex="0" aria-expanded="${!collapsed}">
+      <div class="t">${I.truck}${esc(t.TruckName)}<small class="t-count">${(t.Products||[]).length} product${(t.Products||[]).length===1?"":"s"}</small><span class="t-mini">Weight ${pct(t.WeightUtilizationPercent)} · Volume ${pct(t.VolumeUtilizationPercent)}</span></div>
       <div class="val">Truck value<span>${CURRENCY} ${num(t.TotalValue)}</span></div>
+      <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
     </div>
     <div class="meters">
       ${meter("Weight",t.UsedWeight,t.MaxWeight,t.WeightUtilizationPercent,"kg")}
@@ -385,7 +604,7 @@ function truckCard(t){
     </div>
     <div class="tbl-wrap">
       <table>
-        <thead><tr><th>PRODUCT</th><th class="n">WEIGHT</th><th class="n">VOLUME</th><th class="n">VALUE</th><th>TYPE</th></tr></thead>
+        <thead><tr><th>PRODUCT</th><th>COMPANY</th><th class="n">WEIGHT</th><th class="n">VOLUME</th><th class="n">VALUE</th><th>TYPE</th></tr></thead>
         <tbody>${prods}</tbody>
       </table>
     </div>
@@ -420,7 +639,7 @@ function renderResponseValue(value){
   return esc(value);
 }
 
-function renderResult(d){
+async function renderResult(d){
   const rawResult = d;
   d = normalizeResult(d);
   if(!d.Trucks.length){
@@ -453,8 +672,13 @@ function renderResult(d){
     $roots.analysis.innerHTML = `<div class="card empty"><b>Analysis unavailable</b><p>The complete API response is shown in the Truck Allocation tab.</p></div>`;
     return;
   }
-  const ok = d.Success && d.IsOptimal;
   const unassigned = d.UnassignedOptionalProductIds || [];
+  const companyNames = await loadCompanyNames(d.Trucks.flatMap(truck =>
+    truck.Products.map(product => product.CompanyID).filter(id => id !== undefined && id !== null)
+  ));
+  d.Trucks.forEach(truck => truck.Products.forEach(product => {
+    product.CompanyName = companyNames.get(String(product.CompanyID)) ?? product.CompanyName;
+  }));
 
   $root.innerHTML = `
     <div class="kpis">
@@ -463,18 +687,18 @@ function renderResult(d){
       <div class="kpi"><div class="ico">${I.cube}</div><div><small>Volume Utilization</small><b>${pct(d.VolumeUtilizationPercent)}</b></div></div>
       <div class="kpi"><div class="ico">${I.box}</div><div><small>Balanced Utilization</small><b>${pct(d.BalancedUtilizationPercent)}</b></div></div>
       <div class="kpi"><div class="ico">${I.truck}</div><div><small>Trucks Used</small><b>${d.TotalTrucks}</b></div></div>
-      <div class="kpi"><div class="ico">${I.clock}</div><div><small>Execution Time</small><b>${num(d.ExecutionMilliseconds,0)} ms</b></div></div>
+      <div class="kpi"><div class="ico">${I.clock}</div><div><small>Execution Time</small><b>${fmtMs(d.ExecutionMilliseconds)}</b></div></div>
     </div>
 
     <div class="cols">
       <div class="trucks">
-        <div class="h">${I.truck} Truck Allocation</div>
+        <div class="h">${I.truck} Truck Allocation${d.Trucks.length > 1 ? `<span class="h-actions"><button class="btn ghost" type="button" data-act="expand">Expand all</button><button class="btn ghost" type="button" data-act="collapse">Collapse all</button></span>` : ""}</div>
         ${(d.Trucks||[]).map(truckCard).join("") || `<div class="card empty"><b>No trucks in the result</b></div>`}
       </div>
 
       <aside class="side">
         <div class="card">
-          <div class="h">${I.box} Unassigned Optional Products</div>
+          <div class="h">${I.box} Unassigned Optional Products${unassigned.length ? `<small class="t-count">${unassigned.length}</small>` : ""}</div>
           ${unassigned.length
             ? `<div class="chips">${unassigned.map(id=>`<span class="chip">Product #${esc(id)}</span>`).join("")}</div>
                <p class="note">These optional products did not fit in the best allocation.</p>`
@@ -499,8 +723,8 @@ function renderResult(d){
     <div class="card" style="padding:12px 14px">
       <div class="h">${I.box} Product Allocation</div>
       <div class="tbl-wrap"><table>
-        <thead><tr><th>PRODUCT</th><th>ASSIGNED TRUCK</th><th class="n">WEIGHT</th><th class="n">VOLUME</th><th class="n">VALUE</th><th>TYPE</th></tr></thead>
-        <tbody>${allocated.map(product => `<tr><td class="name">${esc(product.ProductName)} <small>#${esc(product.ProductID ?? "-")}</small></td><td>${esc(product.truckName)}</td><td class="n">${num(product.Weight)} kg</td><td class="n">${num(product.Volume)} m³</td><td class="n rs">${CURRENCY} ${num(product.Value)}</td><td><span class="tag ${product.IsMandatory ? "m" : ""}">${product.IsMandatory ? "Mandatory" : "Optional"}</span></td></tr>`).join("") || `<tr><td colspan="6" style="text-align:center">No products were assigned.</td></tr>`}</tbody>
+        <thead><tr><th>PRODUCT</th><th>ASSIGNED TRUCK</th><th>COMPANY</th><th class="n">WEIGHT</th><th class="n">VOLUME</th><th class="n">VALUE</th><th>TYPE</th></tr></thead>
+        <tbody>${allocated.map(product => `<tr><td class="name">${esc(product.ProductName)} <small>#${esc(product.ProductID ?? "-")}</small></td><td>${esc(product.truckName)}</td><td>${esc(product.CompanyName ?? "-")}</td><td class="n">${num(product.Weight)} kg</td><td class="n">${num(product.Volume)} m³</td><td class="n rs">${CURRENCY} ${num(product.Value)}</td><td><span class="tag ${product.IsMandatory ? "m" : ""}">${product.IsMandatory ? "Mandatory" : "Optional"}</span></td></tr>`).join("") || `<tr><td colspan="7" style="text-align:center">No products were assigned.</td></tr>`}</tbody>
       </table></div>
     </div>
     <div class="card" style="padding:12px 14px;margin-top:14px">
@@ -556,9 +780,34 @@ async function loadData(){
   try{
     const result = JSON.parse(sessionStorage.getItem(RESULT_KEY) || "null");
     if(!result) throw new Error("No API response found. Start shipment processing first.");
-    renderResult(result);
+    await renderResult(result);
   }catch(e){ showError(e); }
 }
+
+function toggleTruck(head){
+  const card = head.closest(".truck");
+  const open = card.classList.toggle("is-collapsed") === false;
+  head.setAttribute("aria-expanded", String(open));
+}
+$root.addEventListener("click", event => {
+  const action = event.target.closest("[data-act]");
+  if(action){
+    const expand = action.dataset.act === "expand";
+    $root.querySelectorAll(".truck").forEach(card => {
+      card.classList.toggle("is-collapsed", !expand);
+      card.querySelector(".truck-head").setAttribute("aria-expanded", String(expand));
+    });
+    return;
+  }
+  const head = event.target.closest(".truck-head");
+  if(head) toggleTruck(head);
+});
+$root.addEventListener("keydown", event => {
+  if((event.key === "Enter" || event.key === " ") && event.target.matches(".truck-head")){
+    event.preventDefault();
+    toggleTruck(event.target);
+  }
+});
 
 initTabs();
 loading();

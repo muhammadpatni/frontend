@@ -1214,3 +1214,228 @@ body {
 .start-btn:active { box-shadow: 0 4px 10px rgba(255, 140, 0, 0.35); }
 .start-btn:focus-visible { outline: 3px solid rgba(180, 83, 9, 0.5); }
 .ps-retry { color: #fff; background: linear-gradient(135deg, #FFA533 0%, #F57C00 100%); box-shadow: 0 6px 16px rgba(255, 140, 0, 0.3); }
+
+/* ===================================================================
+   LAYOUT v2 — workspace (setup + products) with a sticky summary sidebar
+   =================================================================== */
+.app { width: 100%; max-width: 1760px; margin: 0 auto; padding: 14px 20px 16px; gap: 14px; }
+.page-content { flex: 1 1 auto; min-height: 0; display: block; }
+
+.workspace {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 16px;
+}
+
+.workspace-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+
+/* ---------- Setup card (3 selects) ---------- */
+.selection-section {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 16px;
+  align-items: start;
+  padding: 12px 16px 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+}
+
+.sel-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.sel-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 800; line-height: 1.2; }
+.sel-title .icon { width: 30px; height: 30px; padding: 6px; color: var(--o-dk); background: var(--tint); border-radius: 9px; }
+.sel-hint { font-size: 13px; color: var(--muted); }
+
+.selection-section .ms__menu { min-width: min(400px, 92vw); }
+.selection-section .ms:last-child .ms__menu { left: auto; right: 0; }
+.selection-section .ms:nth-child(3) .ms__menu { left: auto; right: 0; }
+
+/* ---------- Product card ---------- */
+.product-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.ps-head { flex-wrap: wrap; justify-content: flex-start; gap: 10px 14px; padding: 12px 16px; border-bottom: 1px solid var(--line-soft); }
+.ps-meta { margin-left: auto; }
+
+.ps-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.product-panel { flex: 1 1 auto; min-width: 0; }
+.product-grid { border: 0; border-radius: 0; box-shadow: none; }
+
+/* company details become compact chips in the card header */
+.company-info {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; min-width: 0;
+  background: none; border: 0; box-shadow: none; border-radius: 0;
+}
+.company-info__row {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px;
+  font-size: 12px; background: var(--tag); border: 1px solid var(--tag-line); border-radius: 999px;
+}
+.company-info__row:last-child { border-bottom: 1px solid var(--tag-line); }
+.company-info__row dt { color: var(--o-ink); font-weight: 600; }
+.company-info__row dd { color: var(--ink); font-weight: 800; max-width: 200px; }
+.company-info__row--accent dd { color: var(--o-dk); }
+
+/* ---------- Summary sidebar ---------- */
+.workspace-side {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  grid-template-columns: none;
+  gap: 0;
+}
+
+.workspace-side .ss-head { flex: 0 0 auto; margin: 0; padding: 14px 16px 6px; }
+.workspace-side .ss-title { font-size: 16px; }
+
+.side-label { flex: 0 0 auto; padding: 8px 16px 6px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+.workspace-side .summary-footer {
+  flex: 0 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 16px 6px;
+  background: none; border: 0; box-shadow: none;
+}
+.workspace-side .summary__item { padding: 8px 10px; gap: 10px; background: #FFFBF3; border: 1px solid var(--line-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.workspace-side .summary__icon { width: 32px; height: 32px; }
+.workspace-side .summary__value { font-size: 16px; }
+.workspace-side .summary__label { font-size: 11.5px; }
+
+.workspace-side .ss-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand-300) transparent;
+}
+.workspace-side .ss-block { flex: 0 0 auto; padding: 8px 12px 9px; }
+.workspace-side .ss-chips { max-height: 56px; }
+
+.workspace-side .shipment-action {
+  flex: 0 0 auto;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 16px 16px;
+  background: linear-gradient(180deg, #FFFBF3, #FFF4DF);
+  border-top: 1px solid var(--tag-line);
+}
+.workspace-side .start-btn { width: 100%; }
+
+/* ---------- Medium / small screens: stack and allow page scrolling ---------- */
+@media (max-width: 1100px) {
+  html, body { overflow: auto; height: auto; }
+  .app { height: auto; min-height: 100vh; }
+  .page-content { flex: none; }
+  .workspace { height: auto; grid-template-columns: minmax(0, 1fr); }
+  .product-section { flex: none; height: 520px; }
+  .workspace-side { overflow: visible; }
+  .workspace-side .ss-grid { overflow: visible; }
+  .selection-section { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .selection-section .ms:nth-child(3) .ms__menu { left: 0; right: auto; }
+}
+
+@media (max-width: 700px) {
+  .app { padding: 10px; }
+  .selection-section { grid-template-columns: minmax(0, 1fr); }
+  .selection-section .ms:nth-child(n) .ms__menu { left: 0; right: 0; min-width: 0; }
+  .sel-hint { display: none; }
+  .product-section { height: 480px; }
+}
+
+/* ---------- v2 refinements ---------- */
+.selection-section .ms__tags { max-height: 96px; }
+.selection-section .ms__input { flex: 1 1 40px; min-width: 40px; }
+
+.workspace-side .ss-head { flex-wrap: wrap; gap: 4px 10px; }
+.workspace-side .ss-title { white-space: nowrap; }
+.workspace-side .ss-status {
+  order: 3; flex: 1 1 100%; padding: 0; white-space: normal;
+  font-size: 12px; font-weight: 500; color: var(--muted); background: none; border: 0; border-radius: 0;
+}
+
+.workspace-side .summary__icon { display: none; }
+.workspace-side .summary__item { padding: 8px 12px; }
+.workspace-side .summary__label { font-size: 12px; overflow: visible; white-space: normal; }
+.workspace-side .summary__value { font-size: 17px; }
+
+/* ===================================================================
+   MANY SELECTIONS — keep controls and summary tidy at any count
+   =================================================================== */
+
+/* Multi-select: show the first two chips, then one "N selected" pill */
+.ms__tags {
+  flex-wrap: nowrap;
+  align-items: center;
+  max-height: none;
+  overflow: hidden;
+}
+.ms__chips { counter-reset: msc; }
+.ms__chip { counter-increment: msc; flex: 0 1 auto; min-width: 40px; }
+.ms__chips:has(.ms__chip:nth-child(2)) .ms__chip {   /* 2+ selected: only the "N selected" pill, chips stay counted */
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none;
+}
+.ms__chips::after {
+  content: counter(msc) " selected";
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #fff;
+  background: var(--o-dk);
+  border-radius: 8px;
+}
+.ms__chips:not(:has(.ms__chip:nth-child(2)))::after { display: none; }
+.ms__input { flex: 1 1 30px; min-width: 30px; }
+
+/* Summary sidebar: only a short preview of chips, the rest is "+ more" */
+.workspace-side .ss-chips { max-height: none; overflow: visible; align-items: center; }
+.ss-chip:nth-child(n+5) { display: none; }
+.ss-block:nth-child(4) .ss-chip:nth-child(n+7) { display: none; }
+.ss-chips:has(.ss-chip:nth-child(5))::after,
+.ss-block:nth-child(4) .ss-chips:has(.ss-chip:nth-child(7))::after {
+  content: "+ more";
+  padding: 1px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--muted);
+  background: #F1F5F9;
+  border-radius: 999px;
+}
+.ss-block:nth-child(4) .ss-chips:has(.ss-chip:nth-child(5)):not(:has(.ss-chip:nth-child(7)))::after { content: none; }
+.ss-block:nth-child(4) .ss-chip:nth-child(n+5):nth-child(-n+6) { display: inline-block; }
+
+/* Product table & summary scroll inside their own panel, never the page */
+.workspace-side .ss-grid {
+  scrollbar-gutter: stable;
+  padding-bottom: 24px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+}
+@media (max-width: 1100px) { .workspace-side .ss-grid { -webkit-mask-image: none; mask-image: none; padding-bottom: 12px; } }

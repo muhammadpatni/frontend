@@ -4,77 +4,73 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LogiRoute | Input Shipment</title>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <div class="app">
 
-    <!-- ================= SECTION 1: HEADER & NAVIGATION ================= -->
+    <!-- ================= HEADER & NAVIGATION ================= -->
     <header class="app-header" id="section-header">
 
       <div class="brand">
         <img class="brand__logo" src="logo.jpeg" alt="LogiRoute logo">
-        <h1 class="brand__title">LogiRoute</h1>
+        <h1 class="brand__title">Logi<span>Route</span></h1>
       </div>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-btn new-shipment-btn" href="index.html" data-page="input-shipment" aria-current="page">New Shipment</a>
+      </nav>
 
     </header>
 
     <main class="page-content" id="page-content">
+
+      <!-- KPI row: selected totals (rendered by script.js) -->
+      <footer class="summary-footer" id="summary-footer" aria-label="Selected products summary" aria-live="polite"></footer>
+
       <div class="workspace">
 
-        <!-- ============ LEFT: selections + product table ============ -->
-        <div class="workspace-main">
-
-          <!-- SECTION 2: CONTAINER, WAREHOUSE & COMPANY SELECTION -->
-          <section class="selection-section" id="section-selection" aria-label="Container, warehouse and company selection">
-            <div class="sel-head">
-              <h2 class="sel-title">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-                <span>Shipment Setup</span>
-              </h2>
-              <span class="sel-hint">Choose containers, warehouses and a company to list their products.</span>
-            </div>
+        <!-- ============ LEFT: container + warehouse + selection details ============ -->
+        <aside class="panel panel-left" id="section-selection" aria-label="Container and warehouse selection">
+          <div class="panel-head">
+            <h2 class="panel-title">Shipment Setup</h2>
+          </div>
+          <div class="panel-fields">
             <div class="ms" id="container-select"></div>
             <div class="ms" id="warehouse-select"></div>
-            <div class="ms" id="company-select"></div>
-          </section>
-
-          <!-- SECTION 3: PRODUCT SELECTION GRID -->
-          <section class="product-section" id="section-products" aria-label="Product selection">
-            <div class="ps-head">
-              <h2 class="ps-title">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
-                <span>Product Selection</span>
-              </h2>
-              <dl class="company-info" id="company-info"></dl>
-              <span class="ps-meta" id="product-meta" aria-live="polite"></span>
-            </div>
-
-            <div class="ps-body">
-              <div class="product-panel">
-                <div class="product-grid" id="product-grid" role="table" aria-label="Products"></div>
-              </div>
-            </div>
-          </section>
-
-        </div>
-
-        <!-- ============ RIGHT: summary + start processing ============ -->
-        <aside class="workspace-side shipment-section" id="section-shipment" aria-label="Shipment summary and processing">
-
-          <div class="ss-head">
-            <h2 class="ss-title">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 12h7M8.5 16h5"/></svg>
-              <span>Shipment Summary</span>
-            </h2>
-            <span class="ss-status" id="ss-status"></span>
           </div>
-
-          <div class="side-label">Selected totals</div>
-          <footer class="summary-footer" id="summary-footer" aria-label="Selected products summary" aria-live="polite"></footer>
-
           <div class="side-label">Selection details</div>
           <div class="ss-grid" id="ss-grid"></div>
+        </aside>
+
+        <!-- ============ CENTER: product selection ============ -->
+        <section class="product-section" id="section-products" aria-label="Product selection">
+          <div class="ps-head">
+            <h2 class="ps-title">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+              <span>Product Selection</span>
+            </h2>
+            <span class="ps-meta" id="product-meta" aria-live="polite"></span>
+          </div>
+
+          <div class="ps-body">
+            <div class="product-panel">
+              <div class="product-grid" id="product-grid" role="table" aria-label="Products"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ RIGHT: company + start processing ============ -->
+        <aside class="panel panel-right shipment-section" id="section-shipment" aria-label="Company and shipment processing">
+          <div class="panel-head">
+            <h2 class="panel-title">Company &amp; Shipment</h2>
+            <span class="ss-status" id="ss-status"></span>
+          </div>
+          <div class="panel-fields">
+            <div class="ms" id="company-select"></div>
+          </div>
+          <div class="side-label">Company details</div>
+          <dl class="company-info" id="company-info"></dl>
 
           <div class="shipment-action">
             <button type="button" class="start-btn" id="start-btn">
@@ -83,7 +79,6 @@
             </button>
             <div class="shipment-msg" id="shipment-msg" role="status" aria-live="polite" hidden></div>
           </div>
-
         </aside>
 
       </div>

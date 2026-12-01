@@ -23,7 +23,8 @@ window.waitForProcessingAnimation = () => activeAnimation;
 const setStatus = text => { $('#st').textContent = text; };
 
 function fit() {
-  const availableHeight = Math.max(420, window.innerHeight - document.querySelector('header').offsetHeight - 24);
+  const topbar = document.querySelector('.topbar');
+  const availableHeight = Math.max(420, window.innerHeight - document.querySelector('header').offsetHeight - (topbar ? topbar.offsetHeight : 0) - 48);
   const s = Math.min(1.5, wrap.clientWidth / 1000, availableHeight / 420);
   stage.style.left = Math.max(0, (wrap.clientWidth - 1000 * s) / 2) + 'px';
   stage.style.transform = `scale(${s})`;
@@ -42,7 +43,7 @@ function person(id, shirt, hair) {
   <circle class="eye" cx="36" cy="27" r="1.7" fill="#1e293b"/><path d="M34 33Q37 35 40 33" stroke="#9a5b3c" stroke-width="1.4" fill="none" stroke-linecap="round"/>${arm('F')}
   </svg><span class="map" aria-hidden="true"></span></div><div class="bub"><i></i><i></i><i></i></div></div>`;
 }
-const wheel = x => `<g transform="translate(${x} 102)"><g class="wheel"><circle r="18" fill="#1e293b"/><circle r="9" fill="#cbd5e1"/><path d="M-9 0H9M0-9V9" stroke="#64748b" stroke-width="2"/></g></g>`;
+const wheel = x => `<g transform="translate(${x} 102)"><g class="wheel"><circle r="18" fill="#0B1118" stroke="#4A5B72" stroke-width="2.5"/><circle r="9" fill="#94a3b8"/><path d="M-9 0H9M0-9V9" stroke="#475569" stroke-width="2"/></g></g>`;
 const truckHTML = `<div id="truck">
 <svg class="tb" viewBox="0 0 280 130" width="280" height="130"><rect x="95" y="40" width="182" height="52" rx="5" fill="#94a3b8"/></svg>
 <div id="tl"></div>
@@ -69,7 +70,7 @@ function build() {
     <div class="cloud" style="top:80px;animation-duration:95s;animation-delay:-60s;opacity:.7"></div>
     <div class="tag">Products</div>` +
     PILE.map(([l, b], i) => `<div class="box" id="pb${i}" style="left:${l}px;bottom:${b}px"></div>`).join('') +
-    truckHTML + person('A', '#2563eb', '#1e293b') + person('B', '#16a34a', '#7c2d12');
+    truckHTML + person('A', '#3b82f6', '#94a3b8') + person('B', '#22c55e', '#b45309');
   $('#A').style.left = GX + 'px';
   $('#B').style.left = (TL + 10) + 'px'; $('#B').style.opacity = 0;
 }

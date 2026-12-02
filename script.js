@@ -4,6 +4,11 @@
 const base_url = "http://localhost:5227/Datasouce";
 // Optimizer endpoint: POST /Datasouce/OPTIMIZE
 const OPTIMIZER_REQUEST_KEY = "logiroute.optimizer-request";
+try {
+  sessionStorage.removeItem("logiroute.shipment");
+} catch (error) {
+  console.warn("Could not remove duplicate shipment storage:", error);
+}
 // Optimizer limits from the API request contract.
 const OPTIMIZER_OPTIONS = { maxStatesPerLayer: 25000000000000000, maxExecutionMilliseconds: 3000000000000000000 };
 
@@ -862,8 +867,6 @@ const ProductSection = (() => {
 
 /* ===================== Section 4: Shipment Summary & Start Processing ===================== */
 
-const SHIPMENT_STORAGE_KEY = "logiroute.shipment";   // read this key on the Processing page
-
 Object.assign(ICONS, {
   alert: '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v5M12 17.5h.01"/>',
   checkCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-5.5"/>'
@@ -1062,7 +1065,7 @@ const ShipmentSection = (() => {
 
   function loadStoredShipment() {
     try {
-      return JSON.parse(sessionStorage.getItem(SHIPMENT_STORAGE_KEY));
+      return JSON.parse(sessionStorage.getItem(OPTIMIZER_REQUEST_KEY));
     } catch (error) {
       return null;
     }
@@ -1078,7 +1081,6 @@ const ShipmentSection = (() => {
 
     const shipment = buildOptimizerRequest(d);
     try {
-      sessionStorage.setItem(SHIPMENT_STORAGE_KEY, JSON.stringify(shipment));
       sessionStorage.setItem(OPTIMIZER_REQUEST_KEY, JSON.stringify(shipment));
     } catch (error) {
       showMessage("error", "Shipment data could not be saved",

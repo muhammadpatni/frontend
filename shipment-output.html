@@ -250,6 +250,12 @@ td.rs{font-weight:700;color:var(--orange-ink)}
 const CURRENCY   = "Rs";
 const RESULT_KEY = "logiroute.optimizer-result";
 
+try {
+  sessionStorage.removeItem("logiroute.shipment");
+} catch (error) {
+  console.warn("Could not remove duplicate shipment storage:", error);
+}
+
 /* ============ HELPERS ============ */
 const $roots = {
   trucks: document.getElementById("trucks-root"),

@@ -4,6 +4,12 @@ const PROCESSING_API_URL = "http://localhost:5227/Datasouce/optimize";
 const PROCESSING_REQUEST_KEY = "logiroute.optimizer-request";
 const PROCESSING_RESULT_KEY = "logiroute.optimizer-result";
 
+try {
+  sessionStorage.removeItem("logiroute.shipment");
+} catch (error) {
+  console.warn("Could not remove duplicate shipment storage:", error);
+}
+
 async function finishProcessing(result) {
   try {
     sessionStorage.setItem(PROCESSING_RESULT_KEY, JSON.stringify(result));

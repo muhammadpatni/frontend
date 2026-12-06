@@ -1,27 +1,36 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LogiRoute | Processing</title>
-<link rel="stylesheet" href="processing.css?v=3">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LogiRoute | Processing</title>
+  <link rel="stylesheet" href="css/theme.css?v=4">
+  <link rel="stylesheet" href="css/processing.css?v=5">
 </head>
 <body data-page="processing">
-<div class="topbar">
-  <div class="brand">
-    <img class="brand-logo" src="logo.jpeg" alt="LogiRoute logo">
-    <span class="brand-title">Logi<span>Route</span></span>
+  <div class="app-header topbar">
+    <div class="brand">
+      <img class="brand__logo" src="assets/logo.jpeg" alt="LogiRoute logo">
+      <span class="brand__title">Logi<span>Route</span></span>
+    </div>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-btn new-shipment-btn" href="index.html">New Shipment</a>
+    </nav>
   </div>
-  <nav class="main-nav" aria-label="Main navigation">
-    <a class="nav-link new-shipment-btn" href="index.html">New Shipment</a>
-  </nav>
-</div>
-<header>
-  <h1 id="title"><span class="spin" aria-hidden="true"></span><span id="tt">Processing</span><span class="dots" aria-hidden="true"></span></h1>
-  <p id="st" aria-live="polite"></p>
-</header>
-<main id="wrap"><div id="stage"></div></main>
-<script src="processing-animation.js?v=4"></script>
-<script src="processing-page.js?v=3"></script>
+
+  <header class="proc-header">
+    <h1 class="proc-title" id="title">
+      <span class="spin" aria-hidden="true"></span>
+      <span id="tt">Processing</span>
+      <span class="dots" aria-hidden="true"></span>
+    </h1>
+  </header>
+
+  <main id="wrap"><div id="stage"></div></main>
+
+  <script src="js/core/utils.js?v=4"></script>
+  <script src="js/core/api.js?v=5"></script>
+  <script src="js/processing/processing-page.js?v=5"></script>
+  <script src="js/processing/processing-animation.js?v=8"></script>
 </body>
 </html>

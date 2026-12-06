@@ -1,0 +1,238 @@
+/* ===================== LogiRoute — Shared Theme & Shell ===================== */
+:root {
+  --bg: #0A0F16;
+  --panel: #0F1620;
+  --panel-2: #121B27;
+  --field: #0B121A;
+  --line: #1B2634;
+  --line-soft: #151F2B;
+  --ink: #E8EDF4;
+  --ink-soft: #B6C0CE;
+  --muted: #8693A5;
+  --dim: #5B6879;
+  --orange: #F97316;
+  --orange-hi: #FB8B38;
+  --orange-ink: #FF9A4D;
+  --orange-soft: rgba(249, 115, 22, 0.12);
+  --orange-line: rgba(249, 115, 22, 0.40);
+  --cyan: #22D3EE;
+  --cyan-soft: rgba(34, 211, 238, 0.12);
+  --cyan-line: rgba(34, 211, 238, 0.36);
+  --green: #4ADE80;
+  --green-soft: rgba(74, 222, 128, 0.12);
+  --green-line: rgba(74, 222, 128, 0.36);
+  --purple: #A78BFA;
+  --blue: #60A5FA;
+  --red: #F87171;
+  --amber: #FBBF24;
+  --radius: 12px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: Consolas, "Cascadia Mono", "SFMono-Regular", monospace;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--ink);
+  background:
+    radial-gradient(900px 380px at 78% -8%, rgba(249, 115, 22, 0.07), transparent 62%),
+    radial-gradient(700px 360px at 8% 0%, rgba(34, 211, 238, 0.05), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #CBD5E1; }
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ===================== Header & Navigation ===================== */
+.app-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 64px;
+  padding: 0 24px;
+  background: rgba(11, 17, 25, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; text-decoration: none; }
+.brand__logo {
+  display: block;
+  height: 36px;
+  width: auto;
+  max-width: 80px;
+  padding: 2px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 9px;
+}
+.brand__title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+  color: #fff;
+}
+.brand__title span { color: var(--orange); }
+
+.main-nav { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+.nav-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color .15s ease, background-color .15s ease;
+}
+.nav-btn:hover { color: var(--ink); background: #141E2B; }
+.nav-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+.new-shipment-btn {
+  padding: 9px 16px;
+  border: 1px solid #FB923C;
+  border-radius: 8px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color .15s ease, transform .1s ease;
+}
+.new-shipment-btn:hover { background: var(--orange-hi); color: #fff; }
+.new-shipment-btn:active { transform: translateY(1px); }
+
+/* ===================== Shared Cards / Badges / Buttons ===================== */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.card--pad { padding: 18px; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #86EFAC;
+  background: var(--green-soft);
+  border: 1px solid var(--green-line);
+}
+.badge.bad { color: #FCA5A5; background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.38); }
+.badge.warn { color: #FDE047; background: rgba(250, 204, 21, 0.12); border-color: rgba(250, 204, 21, 0.35); }
+.badge.info { color: var(--cyan); background: var(--cyan-soft); border-color: var(--cyan-line); }
+.badge.orange { color: var(--orange-ink); background: var(--orange-soft); border-color: var(--orange-line); }
+
+.btn {
+  padding: 8px 14px;
+  font: 600 12.5px var(--font);
+  color: #fff;
+  background: var(--orange);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color .15s ease, border-color .15s ease, transform .1s ease;
+}
+.btn:hover { background: var(--orange-hi); }
+.btn:active { transform: translateY(1px); }
+.btn.ghost { color: var(--ink-soft); background: var(--panel-2); border-color: #24344A; }
+.btn.ghost:hover { background: #192536; color: #fff; }
+.btn.ghost.is-active { color: var(--orange-ink); background: var(--orange-soft); border-color: var(--orange-line); }
+.btn.ok-btn { background: #16a34a; }
+.btn.ok-btn:hover { background: #22c55e; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn .icon { width: 15px; height: 15px; }
+
+@media (max-width: 700px) {
+  .app-header { padding: 8px 14px; min-height: 56px; }
+  .brand__title { font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation-duration: 0.01ms !important; }
+}
+
+/* LogiRoute light orange and white theme */
+:root {
+  --bg: #F7F8FC;
+  --panel: #FFFFFF;
+  --panel-2: #FFF8EB;
+  --field: #FFFFFF;
+  --line: #E7EBF3;
+  --line-soft: #EEF1F7;
+  --ink: #0F172A;
+  --ink-soft: #475569;
+  --muted: #64748B;
+  --dim: #94A3B8;
+  --orange: #FF8C00;
+  --orange-hi: #F59E0B;
+  --orange-ink: #B45309;
+  --orange-soft: #FFF4E5;
+  --orange-line: #FCD9A8;
+  --cyan: #0284C7;
+  --cyan-soft: #E0F2FE;
+  --cyan-line: #BAE6FD;
+  --green: #15803D;
+  --green-soft: #DCFCE7;
+  --green-line: #BBF7D0;
+  --purple: #7C3AED;
+  --blue: #2563EB;
+  --red: #DC2626;
+  --amber: #B45309;
+  color-scheme: light;
+}
+body {
+  color: var(--ink);
+  background: radial-gradient(900px 520px at 6% -12%, rgba(255,140,0,.12), transparent 62%), #F7F8FC;
+}
+.app-header { background: rgba(255,255,255,.96); border-bottom-color: var(--line); }
+.brand__title, .page-title, .h, .kpi b, .truck-head .t, .kv b, .td.name, .truck-foot b { color: var(--ink); }
+.card, .kpi, .master-tabs, .subtabs { background-color: var(--panel); }
+.nav-btn:hover, .tab:hover { color: var(--ink); background: #FFF4E5; }
+.btn.ghost { color: var(--ink-soft); background: #FFF8EB; border-color: #F1DFC5; }
+.btn.ghost:hover { background: #FFF0D8; color: var(--ink); }
+.truck-head { background: #FFF8EB; }
+.truck-head:hover { background: #FFF1DC; }
+.chev, .bar, .tag { background: #F1F5F9; border-color: #DCE3EB; }
+th, .truck-foot { background: #F8FAFC; }
+tbody tr:hover td { background: #FFF9F0; }

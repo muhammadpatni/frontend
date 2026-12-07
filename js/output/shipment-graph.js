@@ -22,62 +22,58 @@ window.LogiRoute = window.LogiRoute || {};
     }
   }
 
-  /* Position Dispatch Gate ("HUB") on the left + Warehouses in a clean geographic map layout */
+  /*
+   * Use a schematic network, rather than a geographic map, so the optimizer's
+   * source and warehouse connections remain easy to scan at a glance.
+   */
   function computeMapCoordinates(warehouses) {
-    const W = 1200, H = 600;
+    const W = 1200, H = 700;
     const coords = new Map();
 
-    // Entry/Dispatch Hub node on left side of map
+    // The shipment source is always the entry point at the top of the graph.
     coords.set("DEPOT", {
-      x: 115,
-      y: Math.round(H / 2),
+      x: Math.round(W / 2),
+      y: 88,
       isDepot: true,
-      w: { WarehouseID: "DEPOT", WarehouseName: "Dispatch Hub" }
+      w: { WarehouseID: "DEPOT", WarehouseName: "Shipment Source" }
     });
 
-    const count = warehouses.length || 1;
-    const mapLeft = 290, mapRight = 1090, mapTop = 105, mapBottom = 495;
-    const cx = (mapLeft + mapRight) / 2;
-    const cy = (mapTop + mapBottom) / 2;
+    const count = warehouses.length;
+
+    // A partially populated result can still be displayed as an empty source
+    // node instead of throwing while the output page is loading.
+    if (!count) return coords;
 
     if (count === 1) {
-      coords.set(Number(warehouses[0].WarehouseID), { x: cx + 80, y: cy, w: warehouses[0] });
+      coords.set(Number(warehouses[0].WarehouseID), { x: 600, y: 350, w: warehouses[0] });
       return coords;
     }
 
     if (count === 2) {
-      coords.set(Number(warehouses[0].WarehouseID), { x: 520, y: 210, w: warehouses[0] });
-      coords.set(Number(warehouses[1].WarehouseID), { x: 920, y: 390, w: warehouses[1] });
+      coords.set(Number(warehouses[0].WarehouseID), { x: 375, y: 315, w: warehouses[0] });
+      coords.set(Number(warehouses[1].WarehouseID), { x: 825, y: 315, w: warehouses[1] });
       return coords;
     }
 
-    if (count <= 6) {
-      const rx = 340, ry = 185;
-      warehouses.forEach((w, idx) => {
-        const angle = -Math.PI * 0.75 + (idx * 2 * Math.PI) / count;
-        coords.set(Number(w.WarehouseID), {
-          x: Math.round(cx + rx * Math.cos(angle)),
-          y: Math.round(cy + ry * Math.sin(angle)),
-          w
-        });
-      });
-      return coords;
-    }
-
-    const cols = Math.ceil(Math.sqrt(count * 1.45));
-    const rows = Math.ceil(count / cols);
-    const stepX = cols > 1 ? (mapRight - mapLeft) / (cols - 1) : 0;
-    const stepY = rows > 1 ? (mapBottom - mapTop) / (rows - 1) : 0;
+    // The first slots intentionally create a branching routing diagram.
+    const diagramSlots = [
+      [230, 245], [455, 245], [745, 245], [970, 245],
+      [170, 430], [405, 430], [665, 430], [920, 430], [1070, 535],
+      [350, 590], [610, 590], [855, 590]
+    ];
 
     warehouses.forEach((w, idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      const stagger = row % 2 === 1 ? Math.min(45, stepX * 0.22) : 0;
-      coords.set(Number(w.WarehouseID), {
-        x: Math.round(mapLeft + col * stepX + stagger),
-        y: Math.round(mapTop + row * stepY),
-        w
-      });
+      let x, y;
+      if (diagramSlots[idx]) {
+        [x, y] = diagramSlots[idx];
+      } else {
+        const overflow = idx - diagramSlots.length;
+        const col = overflow % 5;
+        const row = Math.floor(overflow / 5);
+        x = 130 + col * 235;
+        y = 650 + row * 130;
+      }
+      coords.set(Number(w.WarehouseID), { x, y, w });
     });
 
     return coords;
@@ -366,7 +362,7 @@ window.LogiRoute = window.LogiRoute || {};
     };
   }
 
-  /* Realistic Bus / Cargo Transport SVG */
+  /* Animated cargo-container transport marker. */
   function renderBusTruckSvgMarkup(color, truckName) {
     const label = escapeHtml(truckName.length > 16 ? truckName.slice(0, 15) + "…" : truckName);
     return `
@@ -485,13 +481,9 @@ window.LogiRoute = window.LogiRoute || {};
       <div class="card shipment-toolbar">
         <div class="shipment-toolbar__left">
           <h2 class="shipment-toolbar__title">${icon("route")}<span>Warehouse road network</span></h2>
-          <p class="shipment-toolbar__sub">All selected warehouses, connected roads and distances are shown in kilometers.</p>
+          <p class="shipment-toolbar__sub">The route starts at the source and updates automatically as containers travel between warehouses.</p>
         </div>
-        <div class="shipment-toolbar__controls">
-          <button type="button" class="btn ghost" id="btn-sim-toggle">${icon("pause")}<span>Pause</span></button>
-          <button type="button" class="btn ghost" id="btn-sim-restart">${icon("refresh")}<span>Restart All</span></button>
-          <button type="button" class="btn ghost ${simState.speed === 2 ? "is-active" : ""}" id="btn-sim-speed">${simState.speed}x Speed</button>
-        </div>
+        <span class="network-auto-status"><i aria-hidden="true"></i>Live container movement</span>
       </div>
 
       <div class="shipment-stage-grid">
@@ -507,7 +499,7 @@ window.LogiRoute = window.LogiRoute || {};
             </div>
           </div>
 
-          <svg class="graph-svg" id="shipment-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet">
+          <svg class="graph-svg" id="shipment-svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid meet">
             <!-- Cartographic Map Background Features (Zones + River) -->
             <g aria-hidden="true">
               <path class="map-river" d="M -20 485 Q 240 420, 480 495 T 960 440 T 1240 505"/>
@@ -518,8 +510,8 @@ window.LogiRoute = window.LogiRoute || {};
 
             <!-- Highways & Road Links -->
             <defs>
-              <marker id="road-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
-                <path d="M0,0 L7,3.5 L0,7 Z" fill="#AAB7C5"/>
+              <marker id="road-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#334155"/>
               </marker>
             </defs>
             <g id="layer-roads">
@@ -530,9 +522,9 @@ window.LogiRoute = window.LogiRoute || {};
                 const my = (a.y + b.y) / 2;
                 return `
                   <g class="road-group" data-edge-pair="${e.pairKey}">
-                    <line class="road-border" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ${e.isOneWay ? 'marker-end="url(#road-arrow)"' : ""}/>
-                    <line class="road-bed" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ${e.isOneWay ? 'marker-end="url(#road-arrow)"' : ""}/>
-                    <line class="road-dash" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ${e.isOneWay ? 'marker-end="url(#road-arrow)"' : ""}/>
+                    <line class="road-border" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
+                    <line class="road-bed" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
+                    <line class="road-dash" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ${e.isOneWay ? 'marker-end="url(#road-arrow)"' : 'marker-start="url(#road-arrow)" marker-end="url(#road-arrow)"'}/>
                     <line class="road-planned" id="planned-road-${e.pairKey}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" style="display:none"/>
                     <line class="road-active" id="active-road-${e.pairKey}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" style="display:none"/>
                     ${!e.isDepotEdge ? `
@@ -550,13 +542,12 @@ window.LogiRoute = window.LogiRoute || {};
               ${[...nodeCoords.entries()].map(([id, info]) => {
                 if (info.isDepot) {
                   return `
-                    <g class="wh-node" id="wh-node-DEPOT" transform="translate(${info.x},${info.y})">
-                      <circle class="wh-halo" cx="0" cy="0" r="46"/>
-                      <rect class="wh-card-bg" x="-50" y="-32" width="100" height="64" rx="12" style="stroke:#60A5FA"/>
-                      <rect x="-26" y="-40" width="52" height="16" rx="8" fill="#2563EB"/>
-                      <text class="wh-id-text" x="0" y="-32">DISPATCH</text>
-                      <path d="M-16,4 H16 M-10,-12 H10 L14,4 H-14 Z" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.3"/>
-                      <text class="wh-name-text" x="0" y="21">Origin Hub</text>
+                    <g class="wh-node network-source" id="wh-node-DEPOT" transform="translate(${info.x},${info.y})">
+                      <circle class="wh-halo" cx="0" cy="0" r="47"/>
+                      <circle class="network-source-ring" cx="0" cy="0" r="32"/>
+                      <circle class="network-source-core" cx="0" cy="0" r="27"/>
+                      <text class="network-source-id" x="0" y="7">0</text>
+                      <text class="network-source-label" x="0" y="55">SOURCE</text>
                     </g>`;
                 }
                 const whName = info.w.WarehouseName || `Warehouse #${id}`;
@@ -564,14 +555,12 @@ window.LogiRoute = window.LogiRoute || {};
                 const selected = selectedWarehouseIds.has(Number(id));
                 return `
                   <g class="wh-node ${selected ? "is-selected" : "is-transit"}" id="wh-node-${id}" transform="translate(${info.x},${info.y})">
-                    <circle class="wh-halo" cx="0" cy="0" r="48"/>
-                    <rect class="wh-card-bg" x="-52" y="-33" width="104" height="66" rx="12"/>
-                    <path d="M-21,-9 L0,-22 L21,-9 V6 H-21 Z" fill="#FFF4E5" stroke="#D97706" stroke-width="1.3"/>
-                    <rect x="-9" y="-3" width="18" height="9" rx="1.5" fill="#FFFFFF" stroke="#D97706" stroke-width="1"/>
-                    <rect class="wh-id-badge" x="-22" y="-41" width="44" height="17" rx="8.5"/>
-                    <text class="wh-id-text" x="0" y="-32.5">WH #${id}</text>
-                    <text class="wh-name-text" x="0" y="18">${escapeHtml(shortName)}</text>
-                    <text class="wh-sub-text" x="0" y="29">${selected ? "SELECTED" : "TRANSIT"}</text>
+                    <circle class="wh-halo" cx="0" cy="0" r="42"/>
+                    <circle class="network-node-ring" cx="0" cy="0" r="29"/>
+                    <circle class="network-node-core" cx="0" cy="0" r="25"/>
+                    <text class="network-node-id" x="0" y="6">${id}</text>
+                    <text class="network-node-name" x="0" y="49">${escapeHtml(shortName)}</text>
+                    <text class="network-node-kind" x="0" y="63">${selected ? "WAREHOUSE" : "TRANSIT"}</text>
                   </g>`;
               }).join("")}
             </g>
@@ -588,7 +577,7 @@ window.LogiRoute = window.LogiRoute || {};
           <div class="graph-legend">
             <span class="legend-item"><i class="legend-dot" style="background:#D97706"></i>Selected warehouse</span>
             <span class="legend-item"><i class="legend-dot" style="background:#94A3B8"></i>Transit node</span>
-            ${activeSims.length ? activeSims.map((ts) => `<button type="button" class="route-legend-btn${ts === firstSim ? " is-focused" : ""}" data-focus-truck="${ts.truckId}" style="--route-color:${ts.color}"><i class="legend-dot"></i>${escapeHtml(ts.truckName)}</button>`).join("") : `<span class="legend-item">No active truck routes</span>`}
+            ${activeSims.length ? activeSims.map((ts) => `<span class="route-legend-label${ts === firstSim ? " is-focused" : ""}" style="--route-color:${ts.color}"><i class="legend-dot"></i>${escapeHtml(ts.truckName)}</span>`).join("") : `<span class="legend-item">No active truck routes</span>`}
           </div>
         </div>
 
@@ -617,35 +606,7 @@ window.LogiRoute = window.LogiRoute || {};
       </div>
       `;
 
-    // Wire playback controls + clickable bottom route cards
-    const toggleBtn = document.getElementById("btn-sim-toggle");
-    const restartBtn = document.getElementById("btn-sim-restart");
-    const speedBtn = document.getElementById("btn-sim-speed");
     const commitBtn = document.getElementById("btn-return-commit");
-
-    toggleBtn?.addEventListener("click", () => {
-      simState.playing = !simState.playing;
-      toggleBtn.innerHTML = simState.playing ? `${icon("pause")}<span>Pause</span>` : `${icon("play")}<span>Play</span>`;
-    });
-
-    restartBtn?.addEventListener("click", () => {
-      simState.elapsedMs = 0;
-      simState.playing = true;
-      if (toggleBtn) toggleBtn.innerHTML = `${icon("pause")}<span>Pause</span>`;
-    });
-
-    speedBtn?.addEventListener("click", () => {
-      simState.speed = simState.speed === 1 ? 2 : 1;
-      speedBtn.textContent = `${simState.speed}x Speed`;
-      speedBtn.classList.toggle("is-active", simState.speed === 2);
-    });
-
-    document.querySelectorAll("[data-focus-truck]").forEach((button) => {
-      button.addEventListener("click", () => {
-        simState.focusTruckId = Number(button.dataset.focusTruck);
-        document.querySelectorAll("[data-focus-truck]").forEach((item) => item.classList.toggle("is-focused", item === button));
-      });
-    });
 
     commitBtn?.addEventListener("click", async () => {
       if (commitBtn.disabled) return;
@@ -663,7 +624,6 @@ window.LogiRoute = window.LogiRoute || {};
           console.warn("Commit succeeded, but its result could not be cached in this browser.", storageError);
         }
         simState.playing = false;
-        if (toggleBtn) toggleBtn.innerHTML = `${icon("play")}<span>Play</span>`;
         commitBtn.innerHTML = `${icon("checkCircle")}<span>Trucks Returned · Committed</span>`;
         commitBtn.classList.add("ghost");
         if (feedback) feedback.textContent = "Inventory updated successfully. This shipment is committed.";

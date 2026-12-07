@@ -688,9 +688,6 @@ td.name { color: #172033; }
 .wh-node.is-transit .wh-id-badge { fill: #64748B; }
 .wh-node.is-active .wh-card-bg { stroke: var(--active-color, #D97706); stroke-width: 2.7; }
 .wh-node.is-next .wh-card-bg { stroke: var(--active-color, #0284C7); stroke-width: 2.4; }
-.route-legend-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; color: #475569; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; font: 600 11.5px var(--font); cursor: pointer; }
-.route-legend-btn .legend-dot { background: var(--route-color); }
-.route-legend-btn:hover, .route-legend-btn.is-focused { color: #172033; background: color-mix(in srgb, var(--route-color) 9%, white); border-color: color-mix(in srgb, var(--route-color) 38%, white); }
 .wh-overview { background: linear-gradient(110deg, #FFF3DF 0%, #FFFFFF 72%); }
 #wh-alloc-root > .kpis .kpi { background: linear-gradient(145deg, #FFFFFF, #FFFCF7); border-color: #EADCC8; }
 #wh-alloc-root .truck { border-left-width: 5px; border-left-color: #E87900; }
@@ -739,4 +736,121 @@ body[data-page="shipment-output"] #master-container, body[data-page="shipment-ou
   body[data-page="shipment-output"] #master-shipment .shipment-stage-grid { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; }
   body[data-page="shipment-output"] #master-shipment .route-focus-panel { max-height: 30vh; display: grid; grid-template-columns: 1fr 1fr; }
   body[data-page="shipment-output"] #master-shipment .route-focus-head, body[data-page="shipment-output"] #master-shipment .route-focus-chain-label, body[data-page="shipment-output"] #master-shipment .route-focus-chain { grid-column: 1 / -1; }
+}
+
+/* Source-and-warehouse network diagram. These rules deliberately live last
+   so the circular network nodes replace the older map-card node treatment. */
+.network-auto-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  color: #166534;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.network-auto-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22C55E;
+  box-shadow: 0 0 0 0 rgba(34,197,94,.42);
+  animation: network-live-pulse 1.5s ease-out infinite;
+}
+@keyframes network-live-pulse {
+  70% { box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+  100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+}
+
+.route-legend-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #475569;
+  font-weight: 600;
+}
+.route-legend-label .legend-dot { background: var(--route-color); }
+
+.network-source-ring {
+  fill: #FFF7ED;
+  stroke: #F59E0B;
+  stroke-width: 2;
+}
+.network-source-core {
+  fill: #FF8C00;
+  stroke: #FFFFFF;
+  stroke-width: 2;
+}
+.network-source-id {
+  fill: #FFFFFF;
+  font-family: var(--font);
+  font-size: 20px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.network-source-label,
+.network-node-name,
+.network-node-kind {
+  font-family: var(--font);
+  text-anchor: middle;
+}
+.network-source-label {
+  fill: #92400E;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.network-node-ring {
+  fill: #FFFFFF;
+  stroke: #CBD5E1;
+  stroke-width: 2;
+  transition: fill .2s ease, stroke .2s ease, stroke-width .2s ease;
+}
+.network-node-core {
+  fill: #F8FAFC;
+  stroke: #CBD5E1;
+  stroke-width: 1;
+  transition: fill .2s ease, stroke .2s ease;
+}
+.network-node-id {
+  fill: #334155;
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.network-node-name {
+  fill: #334155;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.network-node-kind {
+  fill: #94A3B8;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.wh-node.is-selected .network-node-ring { fill: #FFF7ED; stroke: #F59E0B; }
+.wh-node.is-selected .network-node-core { fill: #FF8C00; stroke: #FF8C00; }
+.wh-node.is-selected .network-node-id { fill: #FFFFFF; }
+.wh-node.is-selected .network-node-name { fill: #92400E; }
+.wh-node.is-selected .network-node-kind { fill: #B45309; }
+.wh-node.is-transit .network-node-ring { fill: #FFFFFF; stroke: #CBD5E1; }
+.wh-node.is-active .network-node-ring { stroke: var(--active-color, #FF8C00); stroke-width: 3; }
+.wh-node.is-active .network-node-core { fill: color-mix(in srgb, var(--active-color, #FF8C00) 15%, #FFFFFF); stroke: var(--active-color, #FF8C00); }
+.wh-node.is-next .network-node-ring { stroke: var(--active-color, #0284C7); stroke-width: 3; }
+.wh-node.is-next .network-node-core { fill: color-mix(in srgb, var(--active-color, #0284C7) 11%, #FFFFFF); }
+.wh-node.is-visited .network-node-ring { stroke: #22A062; }
+.wh-node.is-visited .network-node-core { fill: #F0FDF4; stroke: #86EFAC; }
+.wh-node.is-visited .network-node-id { fill: #15803D; }
+.wh-node.is-active .wh-halo { stroke: color-mix(in srgb, var(--active-color, #FF8C00) 35%, transparent); fill: color-mix(in srgb, var(--active-color, #FF8C00) 8%, transparent); }
+.wh-node.is-next .wh-halo { stroke: color-mix(in srgb, var(--active-color, #0284C7) 31%, transparent); fill: color-mix(in srgb, var(--active-color, #0284C7) 7%, transparent); }
+
+@media (max-width: 760px) {
+  .network-auto-status { font-size: 11px; padding: 6px 9px; }
+  .network-node-name { font-size: 10px; }
 }

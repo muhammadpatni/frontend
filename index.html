@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LogiRoute | Input Shipment</title>
   <link rel="stylesheet" href="css/theme.css?v=4">
-  <link rel="stylesheet" href="css/input-shipment.css?v=5">
+  <link rel="stylesheet" href="css/input-shipment.css?v=6">
 </head>
+
 <body data-page="input-shipment">
   <div class="app">
 
@@ -16,12 +18,14 @@
         <h1 class="brand__title">Logi<span>Route</span></h1>
       </div>
       <nav class="main-nav" aria-label="Main navigation">
-        <a class="nav-btn new-shipment-btn" href="index.html" data-page="input-shipment" aria-current="page">New Shipment</a>
+        <a class="nav-btn new-shipment-btn" href="index.html" data-page="input-shipment" aria-current="page">New
+          Shipment</a>
       </nav>
     </header>
 
     <main class="page-content" id="page-content">
-      <footer class="summary-footer" id="summary-footer" aria-label="Selected products summary" aria-live="polite"></footer>
+      <footer class="summary-footer" id="summary-footer" aria-label="Selected products summary" aria-live="polite">
+      </footer>
 
       <div class="workspace">
         <!-- LEFT: Container + Warehouse + Live Selection Details -->
@@ -41,10 +45,14 @@
         <section class="product-section" id="section-products" aria-label="Product selection">
           <div class="ps-head">
             <h2 class="ps-title">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" />
+                <path d="m3 8 9 5 9-5M12 13v8" />
+              </svg>
               <span>Product Selection</span>
             </h2>
-            <input type="search" class="ps-search" id="product-search" placeholder="Filter products..." aria-label="Filter products">
+            <input type="search" class="ps-search" id="product-search" placeholder="Filter products..."
+              aria-label="Filter products">
             <span class="ps-meta" id="product-meta" aria-live="polite"></span>
           </div>
 
@@ -56,7 +64,8 @@
         </section>
 
         <!-- RIGHT: Company + Start Processing -->
-        <aside class="panel panel-right shipment-section" id="section-shipment" aria-label="Company and shipment processing">
+        <aside class="panel panel-right shipment-section" id="section-shipment"
+          aria-label="Company and shipment processing">
           <div class="panel-head">
             <h2 class="panel-title">Company &amp; Shipment</h2>
             <span class="ss-status" id="ss-status"></span>
@@ -69,7 +78,11 @@
 
           <div class="shipment-action">
             <button type="button" class="start-btn" id="start-btn">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="6" cy="18" r="2.5" />
+                <circle cx="18" cy="6" r="2.5" />
+                <path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" />
+              </svg>
               <span>Start Shipment Processing</span>
             </button>
             <div class="shipment-msg" id="shipment-msg" role="status" aria-live="polite" hidden></div>
@@ -82,10 +95,11 @@
 
   <script src="js/core/utils.js?v=4"></script>
   <script src="js/core/api.js?v=5"></script>
-  <script src="js/input/multiselect.js?v=4"></script>
-  <script src="js/input/company-select.js?v=4"></script>
+  <script src="js/input/multiselect.js?v=5"></script>
+  <script src="js/input/company-select.js?v=5"></script>
   <script src="js/input/product-grid.js?v=4"></script>
   <script src="js/input/shipment-summary.js?v=5"></script>
   <script src="js/input/input-app.js?v=5"></script>
 </body>
+
 </html>

@@ -40,17 +40,17 @@ window.LogiRoute = window.LogiRoute || {};
         <div class="trucks">
           ${d.Trucks.map((t) => `
             <article class="card truck">
-              <div class="truck-head" data-collapse-card>
-                <div class="t">
+              <button class="truck-head" type="button" data-collapse-card aria-expanded="true">
+                <span class="t">
                   ${icon("container")}
                   <span>${escapeHtml(t.TruckName || ("Container #" + t.TruckID))}</span>
                   <small class="t-count">${(t.Products || []).length} products</small>
-                </div>
-                <div class="val">
+                </span>
+                <span class="val">
                   Value<span>${CURRENCY} ${formatNumber(t.TotalValue)}</span>
                   <span class="chev">${icon("chevron")}</span>
-                </div>
-              </div>
+                </span>
+              </button>
               <div class="meters">
                 ${meter("Weight", t.UsedWeight, t.MaxWeight, t.WeightUtilizationPercent, "kg")}
                 ${meter("Volume", t.UsedVolume, t.MaxVolume, t.VolumeUtilizationPercent, "m\u00B3")}

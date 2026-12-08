@@ -81,12 +81,32 @@ window.LogiRoute = window.LogiRoute || {};
       notify();
     }
 
+    function positionMenu() {
+      if (!isOpen) return;
+      const rect = control.getBoundingClientRect();
+      const gap = 6;
+      const below = window.innerHeight - rect.bottom - gap - 10;
+      const above = rect.top - gap - 10;
+      const placeAbove = below < 230 && above > below;
+      const available = Math.max(150, Math.min(420, placeAbove ? above : below));
+      menu.style.position = "fixed";
+      menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - Math.min(rect.width, 360) - 8))}px`;
+      menu.style.right = "auto";
+      menu.style.width = `${Math.min(rect.width, window.innerWidth - 16)}px`;
+      menu.style.top = `${placeAbove ? Math.max(8, rect.top - available - gap) : rect.bottom + gap}px`;
+      menu.style.maxHeight = `${available}px`;
+      optionsEl.style.maxHeight = `${Math.max(100, available - 52)}px`;
+    }
+
     function open() {
       if (isOpen) return;
       isOpen = true;
       menu.hidden = false;
       root.classList.add("is-open");
       input.setAttribute("aria-expanded", "true");
+      positionMenu();
+      window.addEventListener("resize", positionMenu);
+      window.addEventListener("scroll", positionMenu, true);
     }
 
     function close() {
@@ -94,6 +114,10 @@ window.LogiRoute = window.LogiRoute || {};
       isOpen = false;
       menu.hidden = true;
       root.classList.remove("is-open");
+      window.removeEventListener("resize", positionMenu);
+      window.removeEventListener("scroll", positionMenu, true);
+      menu.removeAttribute("style");
+      optionsEl.removeAttribute("style");
       input.setAttribute("aria-expanded", "false");
       input.value = "";
       activeIndex = -1;

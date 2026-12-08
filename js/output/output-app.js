@@ -51,7 +51,10 @@ window.LogiRoute = window.LogiRoute || {};
       const head = event.target.closest("[data-collapse-card]");
       if (!head) return;
       const card = head.closest(".truck");
-      if (card) card.classList.toggle("is-collapsed");
+      if (card) {
+        const collapsed = card.classList.toggle("is-collapsed");
+        head.setAttribute("aria-expanded", String(!collapsed));
+      }
     });
   }
 

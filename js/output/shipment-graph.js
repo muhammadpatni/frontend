@@ -410,6 +410,7 @@ window.LogiRoute = window.LogiRoute || {};
 
     const nodeCoords = computeMapCoordinates(graphWarehouses);
     const selectedWarehouseIds = new Set((data.Warehouses || []).map((w) => Number(w.WarehouseID)));
+    const relocationDestinationIds = new Set((data.Relocations || []).map((r) => Number(r.DestinationWarehouseID)));
 
     // Road edges between map warehouses + entry edges from DEPOT to first stop of each route
     const edges = [];
@@ -522,14 +523,15 @@ window.LogiRoute = window.LogiRoute || {};
                 const whName = info.w.WarehouseName || `Warehouse #${id}`;
                 const shortName = whName.length > 15 ? whName.slice(0, 14) + "…" : whName;
                 const selected = selectedWarehouseIds.has(Number(id));
+                const relocationTarget = relocationDestinationIds.has(Number(id));
                 return `
-                  <g class="wh-node ${selected ? "is-selected" : "is-transit"}" id="wh-node-${id}" transform="translate(${info.x},${info.y})">
+                  <g class="wh-node ${selected ? "is-selected" : "is-transit"} ${relocationTarget ? "is-relocation-target" : ""}" id="wh-node-${id}" transform="translate(${info.x},${info.y})">
                     <circle class="wh-halo" cx="0" cy="0" r="42"/>
                     <circle class="network-node-ring" cx="0" cy="0" r="29"/>
                     <circle class="network-node-core" cx="0" cy="0" r="25"/>
                     <text class="network-node-id" x="0" y="6">${id}</text>
                     <text class="network-node-name" x="0" y="49">${escapeHtml(shortName)}</text>
-                    <text class="network-node-kind" x="0" y="63">${selected ? "WAREHOUSE" : "TRANSIT"}</text>
+                    <text class="network-node-kind" x="0" y="63">${relocationTarget ? "RELOCATION" : selected ? "SELECTED" : "TRANSIT"}</text>
                   </g>`;
               }).join("")}
             </g>
@@ -546,6 +548,7 @@ window.LogiRoute = window.LogiRoute || {};
 
           <div class="graph-legend">
             <span class="legend-item"><i class="legend-dot" style="background:#D97706"></i>Selected warehouse</span>
+            <span class="legend-item"><i class="legend-dot" style="background:#7C3AED"></i>Relocation destination</span>
             <span class="legend-item"><i class="legend-dot" style="background:#94A3B8"></i>Transit node</span>
             ${activeSims.length ? activeSims.map((ts) => `<span class="route-legend-label${ts === firstSim ? " is-focused" : ""}" style="--route-color:${ts.color}"><i class="legend-dot"></i>${escapeHtml(ts.truckName)}</span>`).join("") : `<span class="legend-item">No active truck routes</span>`}
           </div>
@@ -562,8 +565,7 @@ window.LogiRoute = window.LogiRoute || {};
           <div class="route-focus-current"><small>LIVE POSITION</small><b id="focus-current">Waiting at Dispatch Hub</b><span id="focus-next">Next stop: -</span></div>
           <div class="route-focus-kpis">
             <div><small>ROUTE DISTANCE</small><b id="focus-distance">${formatNumber(firstSim?.distance || 0)} <span>KM</span></b></div>
-            <div><small>CURRENT LEG</small><b id="focus-leg-distance">-</b></div>
-            <div><small>ESTIMATED COST</small><b id="focus-cost">${CURRENCY} ${formatNumber(firstSim?.cost || 0)}</b></div>
+            <div><small>THIS ROUTE LEG</small><b id="focus-leg-distance">-</b></div>
           </div>
           <div class="route-focus-pair"><span>From</span><b id="focus-from">${firstSim?.route.length ? escapeHtml(warehouseNameOf(firstSim.route[0])) : "Dispatch Hub"}</b></div>
           <div class="route-focus-pair"><span>To</span><b id="focus-to">${firstSim?.route.length ? escapeHtml(warehouseNameOf(firstSim.route[firstSim.route.length - 1])) : "-"}</b></div>
@@ -645,7 +647,6 @@ window.LogiRoute = window.LogiRoute || {};
         const focusNext = document.getElementById("focus-next");
         const focusDistance = document.getElementById("focus-distance");
         const focusLegDistance = document.getElementById("focus-leg-distance");
-        const focusCost = document.getElementById("focus-cost");
         const focusFrom = document.getElementById("focus-from");
         const focusTo = document.getElementById("focus-to");
         const focusChain = document.getElementById("focus-chain");
@@ -658,7 +659,6 @@ window.LogiRoute = window.LogiRoute || {};
         if (focusLegDistance) focusLegDistance.textContent = st.activeSeg?.type === "move"
           ? `${formatNumber(st.activeSeg.distKm)} km`
           : "At stop";
-        if (focusCost) focusCost.textContent = `${CURRENCY} ${formatNumber(ts.cost)}`;
         if (focusFrom) focusFrom.textContent = ts.route.length ? warehouseNameOf(ts.route[0]) : "Dispatch Hub";
         if (focusTo) focusTo.textContent = ts.route.length ? warehouseNameOf(ts.route[ts.route.length - 1]) : "-";
         if (focusChain && lastFocusTruckId !== ts.truckId) {

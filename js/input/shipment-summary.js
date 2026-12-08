@@ -133,11 +133,22 @@ window.LogiRoute = window.LogiRoute || {};
       const capacityVolume = round3(d.containers.reduce((sum, container) => sum + num(container.volumeCapacityM3), 0));
       const messages = [];
 
+      mandatory.forEach((product) => {
+        const fitsTruck = d.containers.some((container) =>
+          num(product.weightKg) <= num(container.weightCapacityKg)
+          && num(product.volumeM3) <= num(container.volumeCapacityM3));
+        if (!fitsTruck) {
+          messages.push(
+            `Mandatory product "${product.name}" (${formatWeight(product.weightKg)} kg, ${formatVolume(product.volumeM3)} m\u00B3) does not fit in any selected truck.`
+          );
+        }
+      });
+
       if (mandatoryWeight > capacityWeight) {
-        messages.push(`Mandatory products exceed selected container weight capacity by ${formatWeight(round3(mandatoryWeight - capacityWeight))} kg.`);
+        messages.push(`Mandatory products exceed selected truck weight capacity by ${formatWeight(round3(mandatoryWeight - capacityWeight))} kg.`);
       }
       if (mandatoryVolume > capacityVolume) {
-        messages.push(`Mandatory products exceed selected container volume capacity by ${formatVolume(round3(mandatoryVolume - capacityVolume))} m\u00B3.`);
+        messages.push(`Mandatory products exceed selected truck volume capacity by ${formatVolume(round3(mandatoryVolume - capacityVolume))} m\u00B3.`);
       }
       return messages;
     }

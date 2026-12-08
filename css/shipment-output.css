@@ -208,6 +208,13 @@ td.rs { font-weight: 700; color: var(--orange-ink); }
   height: 100%;
   display: block;
 }
+.road-hit { stroke: transparent; stroke-width: 18px; pointer-events: stroke; cursor: pointer; }
+.route-distance-tooltip {
+  position: absolute; z-index: 5; transform: translate(-50%, -130%);
+  padding: 8px 11px; border: 1px solid #CBD5E1; border-radius: 9px;
+  background: #fff; color: #172033; box-shadow: 0 5px 18px rgba(15,23,42,.16);
+  font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none;
+}
 
 /* Cartographic map land blocks & water contours */
 .map-zone { fill: rgba(18, 28, 42, 0.65); stroke: rgba(45, 64, 89, 0.45); stroke-width: 1.2; }
@@ -718,9 +725,13 @@ body[data-page="shipment-output"] .master-view[hidden] { display: none !importan
 body[data-page="shipment-output"] #master-shipment { display: flex; flex-direction: column; width: calc(100% - 24px); height: 100%; min-height: 0; padding-top: 0; overflow: hidden; }
 body[data-page="shipment-output"] #shipment-root { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 body[data-page="shipment-output"] #master-shipment .shipment-toolbar { flex: 0 0 auto; margin-bottom: 8px; padding: 8px 14px; }
-body[data-page="shipment-output"] #master-shipment .shipment-stage-grid { flex: 1 1 auto; height: 0; min-height: 0; grid-template-columns: minmax(0,1fr) 320px; gap: 10px; }
+body[data-page="shipment-output"] #master-shipment .shipment-stage-grid { flex: 1 1 auto; height: 0; min-height: 0; grid-template-columns: minmax(0,1fr) 300px; gap: 10px; }
 body[data-page="shipment-output"] #master-shipment .graph-canvas-wrap { height: 100%; min-height: 0; max-height: none; }
 body[data-page="shipment-output"] #master-shipment .route-focus-panel { min-height: 0; padding: 16px; gap: 11px; overflow-y: auto; }
+body[data-page="shipment-output"] #master-shipment .route-focus-kpis > div:nth-child(2) { grid-column: 1 / -1; }
+body[data-page="shipment-output"] #master-shipment .route-focus-status { font-weight: 800; }
+body[data-page="shipment-output"] #master-shipment .route-commit-status { margin-top: auto; padding-top: 10px; }
+body[data-page="shipment-output"] #master-shipment .route-commit-status p { color: #64748B; font-size: 12px; line-height: 1.5; }
 body[data-page="shipment-output"] #master-container, body[data-page="shipment-output"] #master-warehouse { padding-bottom: 16px; }
 @media (max-width: 1100px) {
   body[data-page="shipment-output"] .page-bar { align-items: flex-start; }

@@ -15,6 +15,61 @@ window.LogiRoute = window.LogiRoute || {};
       </div>`;
   }
 
+  function getValue(row, ...keys) {
+    for (const key of keys) {
+      if (row?.[key] !== undefined && row[key] !== null) return row[key];
+    }
+    return undefined;
+  }
+
+  function asList(value) {
+    if (Array.isArray(value)) return value;
+    if (value === undefined || value === null || value === "") return [];
+    if (typeof value === "string" && value.includes(",")) return value.split(",").map((part) => part.trim()).filter(Boolean);
+    return [value];
+  }
+
+  function getRelocations(result, analysis) {
+    const candidates = [
+      result.Relocations, result.RelocationDetails, result.ProductRelocations,
+      result.ProductRelocationDetails, result.WarehouseRelocations,
+      result.WarehouseRelocationDetails, result.RelocationPlans,
+      result.RelocationResults, result.RelocationData,
+      analysis.Relocations, analysis.RelocationDetails, analysis.ProductRelocations,
+      analysis.WarehouseRelocations, result.RoutingAnalysis?.Relocations,
+      result.RoutingAnalysis?.RelocationDetails
+    ];
+    let rows = candidates.find((value) => Array.isArray(value) && value.length);
+
+    if (!rows) {
+      rows = (result.Trucks || []).flatMap((truck) =>
+        (truck.TruckRelocations || truck.Relocations || truck.RelocationDetails || []).map((relocation) => ({
+          TruckID: getValue(relocation, "TruckID", "truckID", "truckId") ?? getValue(truck, "TruckID", "truckID", "truckId"),
+          ...relocation
+        }))
+      );
+    }
+
+    return (rows || []).map((relocation) => ({
+      ...relocation,
+      ProductID: getValue(relocation, "ProductID", "productID", "productId", "ID", "Id"),
+      ProductName: getValue(relocation, "ProductName", "productName", "Name", "name") || "Product",
+      CompanyID: getValue(relocation, "CompanyID", "companyID", "companyId"),
+      Quantity: getValue(relocation, "Quantity", "quantity", "Qty", "qty") ?? 1,
+      Weight: getValue(relocation, "Weight", "weight", "WeightKg", "weightKg") ?? 0,
+      Volume: getValue(relocation, "Volume", "volume", "VolumeM3", "volumeM3") ?? 0,
+      Value: getValue(relocation, "Value", "value", "Price", "price") ?? 0,
+      SourceWarehouseID: getValue(relocation, "SourceWarehouseID", "sourceWarehouseID", "sourceWarehouseId", "FromWarehouseID", "fromWarehouseID", "fromWarehouseId"),
+      SourceWarehouseName: getValue(relocation, "SourceWarehouseName", "sourceWarehouseName", "FromWarehouseName", "fromWarehouseName"),
+      DestinationWarehouseID: getValue(relocation, "DestinationWarehouseID", "destinationWarehouseID", "destinationWarehouseId", "ToWarehouseID", "toWarehouseID", "toWarehouseId"),
+      DestinationWarehouseName: getValue(relocation, "DestinationWarehouseName", "destinationWarehouseName", "ToWarehouseName", "toWarehouseName"),
+      TruckID: getValue(relocation, "TruckID", "truckID", "truckId", "ContainerID", "containerID", "containerId"),
+      PossibleDestinationWarehouseIDs: asList(getValue(relocation, "PossibleDestinationWarehouseIDs", "possibleDestinationWarehouseIDs", "PossibleDestinationWarehouseIds", "possibleDestinationWarehouseIds")),
+      PathWarehouseIDs: asList(getValue(relocation, "PathWarehouseIDs", "pathWarehouseIDs", "PathWarehouseIds", "pathWarehouseIds")),
+      ShortestPathCost: getValue(relocation, "ShortestPathCost", "shortestPathCost", "DistanceKM", "distanceKM") ?? 0
+    }));
+  }
+
   function renderWarehouseView(w) {
     const allocRoot = document.getElementById("wh-alloc-root");
     const relocRoot = document.getElementById("wh-reloc-root");
@@ -30,7 +85,7 @@ window.LogiRoute = window.LogiRoute || {};
 
     const ok = isOk(w);
     const allocs = w.WarehouseAllocations || [];
-    const relocs = w.Relocations || [];
+    const relocs = getRelocations(w, w.WarehouseAnalysis || {});
     const unalloc = w.UnallocatedProductIds || [];
     const ana = w.WarehouseAnalysis || {};
     const whCaps = ana.WarehouseCapacities || [];
@@ -61,12 +116,16 @@ window.LogiRoute = window.LogiRoute || {};
           RelocatedInCount: relocs.filter((r) => r.DestinationWarehouseID === wh.WarehouseID).length
         }));
 
+    const moveCounts = (warehouseId) => {
+      const id = Number(warehouseId);
+      return {
+        out: relocs.filter((r) => Number(r.SourceWarehouseID) === id).length,
+        into: relocs.filter((r) => Number(r.DestinationWarehouseID) === id).length
+      };
+    };
+
     allocRoot.innerHTML = `
       ${!ok ? `<div class="alert-banner">${escapeHtml(w.Message || "No feasible warehouse allocation found.")}</div>` : ""}
-      <div class="wh-overview card">
-        <div class="wh-overview-copy"><span class="wh-eyebrow">WAREHOUSE PLAN</span><h2>${ok ? "Allocation overview" : "Allocation needs attention"}</h2><p>${ok ? "Incoming products are assigned against each warehouse's available capacity." : escapeHtml(w.Message || "Some products could not be allocated.")}</p></div>
-        <div class="wh-overview-status ${ok ? "is-ok" : "is-fail"}"><span class="wh-status-dot"></span>${escapeHtml(ana.Status || (ok ? "Plan ready" : "Failed"))}</div>
-      </div>
       <div class="kpis">
         <div class="kpi"><div class="ico">${icon("boxCheck")}</div><div><small>Products assigned</small><b>${formatNumber(allocs.length, 0)}</b></div></div>
         <div class="kpi"><div class="ico">${icon("route")}</div><div><small>Items relocated</small><b>${formatNumber(relocs.length, 0)}</b></div></div>
@@ -78,6 +137,7 @@ window.LogiRoute = window.LogiRoute || {};
         <div class="trucks">
           ${warehousesToShow.map((wh) => {
             const whProds = allocsByWh.get(wh.WarehouseID) || [];
+            const moves = moveCounts(wh.WarehouseID);
             const wPct = wh.WeightUtilizationPercent || (wh.MaxWeight ? (wh.AfterWeight / wh.MaxWeight) * 100 : 0);
             const vPct = wh.VolumeUtilizationPercent || (wh.MaxVolume ? (wh.AfterVolume / wh.MaxVolume) * 100 : 0);
             return `
@@ -89,7 +149,7 @@ window.LogiRoute = window.LogiRoute || {};
                     <small class="t-count">#${escapeHtml(wh.WarehouseID)} &middot; ${whProds.length} incoming</small>
                   </div>
                   <div class="val">
-                    <span>Products ${whProds.length}</span><span>Moves ${wh.RelocatedOutCount ?? 0} out · ${wh.RelocatedInCount ?? 0} in</span>
+                    <span>Products ${whProds.length}</span><span>Moves ${moves.out} out · ${moves.into} in</span>
                     <span class="chev">${icon("chevron")}</span>
                   </div>
                 </div>

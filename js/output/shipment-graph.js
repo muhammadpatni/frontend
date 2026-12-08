@@ -56,23 +56,11 @@ window.LogiRoute = window.LogiRoute || {};
     }
 
     // The first slots intentionally create a branching routing diagram.
-    const diagramSlots = [
-      [230, 245], [455, 245], [745, 245], [970, 245],
-      [170, 430], [405, 430], [665, 430], [920, 430], [1070, 535],
-      [350, 590], [610, 590], [855, 590]
-    ];
-
     warehouses.forEach((w, idx) => {
-      let x, y;
-      if (diagramSlots[idx]) {
-        [x, y] = diagramSlots[idx];
-      } else {
-        const overflow = idx - diagramSlots.length;
-        const col = overflow % 5;
-        const row = Math.floor(overflow / 5);
-        x = 130 + col * 235;
-        y = 650 + row * 130;
-      }
+      // Distribute nodes around a broad ring, leaving room for labels and edge details.
+      const angle = -Math.PI / 2 + (2 * Math.PI * idx / count);
+      const x = Math.round(W / 2 + Math.cos(angle) * Math.min(475, 180 + count * 24));
+      const y = Math.round(390 + Math.sin(angle) * Math.min(245, 105 + count * 12));
       coords.set(Number(w.WarehouseID), { x, y, w });
     });
 
@@ -160,7 +148,7 @@ window.LogiRoute = window.LogiRoute || {};
         const distKm = fromNode === "DEPOT" ? 0 : Number(distMap[`${fromNode}->${toNode}`] ?? 0);
         const moveMs = (fromNode === "DEPOT"
           ? 1450
-          : Math.max(1350, Math.min(2500, 1450 + distKm * 3.5))) * 1.65;
+          : Math.max(1350, Math.min(2500, 1450 + distKm * 3.5))) * 2.6;
 
         segments.push({
           type: "move",
@@ -183,6 +171,10 @@ window.LogiRoute = window.LogiRoute || {};
     }
 
     const totalDurationMs = segments.reduce((s, seg) => s + seg.durationMs, 0);
+    const reportedDistance = Number(truck.ShortestRouteDistance ?? truck.shortestRouteDistance);
+    const routeDistance = Number.isFinite(reportedDistance) && reportedDistance > 0
+      ? reportedDistance
+      : segments.reduce((sum, segment) => sum + (segment.type === "move" ? segment.distKm : 0), 0);
 
     return {
       truckId,
@@ -192,7 +184,7 @@ window.LogiRoute = window.LogiRoute || {};
       route,
       visualStops,
       legs,
-      distance: Number(truck.ShortestRouteDistance || 0),
+      distance: routeDistance,
       cost: Number(truck.EstimatedRouteCost || (Number(truck.ShortestRouteDistance || 0) * 150)),
       incomingCargo,
       relocCargo,
@@ -449,43 +441,22 @@ window.LogiRoute = window.LogiRoute || {};
       if (ts.route.length) addEdge("DEPOT", ts.route[0], 0, true);
     });
 
-    const routeLines = activeSims.map((ts, routeIndex) => {
-      const stops = ts.visualStops;
-      const laneOffset = (routeIndex - (activeSims.length - 1) / 2) * 3;
-      return stops.slice(0, -1).map((from, legIndex) => {
-        const to = stops[legIndex + 1];
-        const a = nodeCoords.get(from), b = nodeCoords.get(to);
-        if (!a || !b) return "";
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const length = Math.hypot(dx, dy) || 1;
-        const ox = (-dy / length) * laneOffset, oy = (dx / length) * laneOffset;
-        return `<line class="route-lane" x1="${a.x + ox}" y1="${a.y + oy}" x2="${b.x + ox}" y2="${b.y + oy}" style="--route-color:${ts.color}"/>`;
-      }).join("");
-    }).join("");
-
-    // Each truck follows its own route concurrently, with a small start offset for clarity.
-    const totalCycleMs = Math.max(2000, ...activeSims.map((ts) => ts.totalDurationMs));
+    // Give each truck a dedicated turn so only one route is animated at a time.
+    const routeDurations = activeSims.map((ts) => Math.max(2000, ts.totalDurationMs));
+    const totalCycleMs = Math.max(2000, routeDurations.reduce((sum, duration) => sum + duration, 0));
 
     const firstSim = activeSims[0];
-    const canCommit = isOk(data) && Array.isArray(data.WarehouseAllocations);
     const committed = Boolean(data.IsCommitted || routing.IsCommitted || (LR.outputState.commitData && isOk(LR.outputState.commitData)));
+    const commitFailure = LR.outputState.commitData && !isOk(LR.outputState.commitData)
+      ? (LR.outputState.commitData.Message || LR.outputState.commitData.message || "Shipment commit failed.")
+      : "";
     const roadKeyFor = (from, to) => {
       const directed = `${String(from)}>${String(to)}`;
       return edges.some((edge) => edge.pairKey === directed)
         ? directed
         : [String(from), String(to)].sort().join("-");
     };
-    simState.focusTruckId = firstSim?.truckId ?? null;
-
     root.innerHTML = `
-      <div class="card shipment-toolbar">
-        <div class="shipment-toolbar__left">
-          <h2 class="shipment-toolbar__title">${icon("route")}<span>Warehouse road network</span></h2>
-          <p class="shipment-toolbar__sub">The route starts at the source and updates automatically as containers travel between warehouses.</p>
-        </div>
-        <span class="network-auto-status"><i aria-hidden="true"></i>Live container movement</span>
-      </div>
-
       <div class="shipment-stage-grid">
         <!-- LEFT: FULL-HEIGHT REALISTIC LOGISTICS MAP -->
         <div class="graph-canvas-wrap">
@@ -521,21 +492,19 @@ window.LogiRoute = window.LogiRoute || {};
                 const mx = (a.x + b.x) / 2;
                 const my = (a.y + b.y) / 2;
                 return `
-                  <g class="road-group" data-edge-pair="${e.pairKey}">
+                  <g class="road-group" data-edge-pair="${e.pairKey}" data-distance="${formatNumber(e.dist)}" data-from="${escapeHtml(warehouseNameOf(e.from))}" data-to="${escapeHtml(warehouseNameOf(e.to))}">
+                    <line class="road-hit" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
+                    <title>${escapeHtml(warehouseNameOf(e.from))} ↔ ${escapeHtml(warehouseNameOf(e.to))}: ${formatNumber(e.dist)} km</title>
                     <line class="road-border" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
                     <line class="road-bed" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
                     <line class="road-dash" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ${e.isOneWay ? 'marker-end="url(#road-arrow)"' : 'marker-start="url(#road-arrow)" marker-end="url(#road-arrow)"'}/>
                     <line class="road-planned" id="planned-road-${e.pairKey}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" style="display:none"/>
                     <line class="road-active" id="active-road-${e.pairKey}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" style="display:none"/>
-                    ${!e.isDepotEdge ? `
-                      <rect class="edge-pill-bg" id="pill-bg-${e.pairKey}" x="${mx - 27}" y="${my - 10}" width="54" height="20" rx="10"/>
-                      <text class="edge-pill-txt" x="${mx}" y="${my}">${formatNumber(e.dist)} km</text>
-                    ` : ""}
                   </g>`;
               }).join("")}
             </g>
 
-            <g id="layer-route-lanes" aria-label="Planned truck routes">${routeLines}</g>
+            <g id="layer-route-lanes" aria-label="The active truck's planned route"></g>
 
             <!-- Warehouse & Dispatch Hub Pins -->
             <g id="layer-nodes">
@@ -573,6 +542,7 @@ window.LogiRoute = window.LogiRoute || {};
                 </g>`).join("")}
             </g>
           </svg>
+          <div class="route-distance-tooltip" id="route-distance-tooltip" role="status" hidden></div>
 
           <div class="graph-legend">
             <span class="legend-item"><i class="legend-dot" style="background:#D97706"></i>Selected warehouse</span>
@@ -592,46 +562,38 @@ window.LogiRoute = window.LogiRoute || {};
           <div class="route-focus-current"><small>LIVE POSITION</small><b id="focus-current">Waiting at Dispatch Hub</b><span id="focus-next">Next stop: -</span></div>
           <div class="route-focus-kpis">
             <div><small>ROUTE DISTANCE</small><b id="focus-distance">${formatNumber(firstSim?.distance || 0)} <span>KM</span></b></div>
+            <div><small>CURRENT LEG</small><b id="focus-leg-distance">-</b></div>
             <div><small>ESTIMATED COST</small><b id="focus-cost">${CURRENCY} ${formatNumber(firstSim?.cost || 0)}</b></div>
           </div>
           <div class="route-focus-pair"><span>From</span><b id="focus-from">${firstSim?.route.length ? escapeHtml(warehouseNameOf(firstSim.route[0])) : "Dispatch Hub"}</b></div>
           <div class="route-focus-pair"><span>To</span><b id="focus-to">${firstSim?.route.length ? escapeHtml(warehouseNameOf(firstSim.route[firstSim.route.length - 1])) : "-"}</b></div>
-          <div class="route-focus-chain-label">VISIT ORDER</div>
+          <div class="route-focus-chain-label">SHORTEST-PATH VISIT ORDER</div>
           <div class="route-focus-chain" id="focus-chain">${firstSim?.visualStops.slice(1).map((id) => `<span>${escapeHtml(warehouseNameOf(id))}</span>`).join(`<i aria-hidden="true">\u2192</i>`) || "No warehouse stops assigned."}</div>
-          <div class="route-commit-action">
-            <button type="button" class="btn ${committed || !canCommit ? "ghost" : ""}" id="btn-return-commit" ${(committed || !canCommit) ? "disabled" : ""}>${icon(committed ? "checkCircle" : "db")}<span>${committed ? "Trucks Returned · Committed" : canCommit ? "Return Trucks & Commit to DB" : "Warehouse Plan Unavailable"}</span></button>
-            <p id="commit-feedback" role="status" aria-live="polite">${committed ? "Inventory changes have been committed." : canCommit ? "Confirm truck return to apply the warehouse plan to inventory." : "A successful warehouse allocation is required before commit."}</p>
-          </div>
+          <div class="route-commit-action route-commit-status"><p id="commit-feedback" role="status" aria-live="polite">${committed ? "Inventory was committed during processing." : commitFailure ? `Commit failed during processing: ${escapeHtml(commitFailure)}` : "Shipment was not committed during processing."}</p></div>
         </aside>
       </div>
       `;
 
-    const commitBtn = document.getElementById("btn-return-commit");
-
-    commitBtn?.addEventListener("click", async () => {
-      if (commitBtn.disabled) return;
-      const feedback = document.getElementById("commit-feedback");
-      commitBtn.disabled = true;
-      commitBtn.innerHTML = `${icon("db")}<span>Committing inventory...</span>`;
-      if (feedback) feedback.textContent = "Applying relocations and new warehouse allocations...";
-      try {
-        const result = await LR.api.commitAndRoute(data);
-        if (!isOk(result)) throw new Error(result?.Message || result?.message || "The database did not confirm the commit.");
-        LR.outputState.commitData = utils.normalizeKeys(result);
-        try {
-          sessionStorage.setItem(LR.STORAGE_KEYS.COMMIT_RESULT, JSON.stringify(result));
-        } catch (storageError) {
-          console.warn("Commit succeeded, but its result could not be cached in this browser.", storageError);
-        }
-        simState.playing = false;
-        commitBtn.innerHTML = `${icon("checkCircle")}<span>Trucks Returned · Committed</span>`;
-        commitBtn.classList.add("ghost");
-        if (feedback) feedback.textContent = "Inventory updated successfully. This shipment is committed.";
-      } catch (error) {
-        commitBtn.disabled = false;
-        commitBtn.innerHTML = `${icon("db")}<span>Retry Truck Return & Commit</span>`;
-        if (feedback) feedback.textContent = error?.body?.Message || error?.body?.message || error.message || "Commit failed. Please retry.";
-      }
+    const svg = document.getElementById("shipment-svg");
+    const distanceTooltip = document.getElementById("route-distance-tooltip");
+    svg?.addEventListener("click", (event) => {
+      const road = event.target.closest(".road-group");
+      if (!road || !distanceTooltip) return;
+      const [from, to] = road.dataset.edgePair.split(/[>-]/);
+      const a = nodeCoords.get(from) || nodeCoords.get(Number(from));
+      const b = nodeCoords.get(to) || nodeCoords.get(Number(to));
+      if (!a || !b) return;
+      distanceTooltip.textContent = `${road.dataset.from} ↔ ${road.dataset.to}: ${road.dataset.distance} km`;
+      const point = svg.createSVGPoint();
+      point.x = (a.x + b.x) / 2; point.y = (a.y + b.y) / 2;
+      const screen = point.matrixTransform(svg.getScreenCTM());
+      const box = svg.parentElement.getBoundingClientRect();
+      distanceTooltip.style.left = `${screen.x - box.left}px`;
+      distanceTooltip.style.top = `${screen.y - box.top}px`;
+      distanceTooltip.hidden = false;
+    });
+    svg?.addEventListener("click", (event) => {
+      if (!event.target.closest(".road-group") && distanceTooltip) distanceTooltip.hidden = true;
     });
 
     simState.elapsedMs = 0;
@@ -645,7 +607,13 @@ window.LogiRoute = window.LogiRoute || {};
         simState.elapsedMs = (simState.elapsedMs + Math.min(dt, 100) * simState.speed) % totalCycleMs;
       }
 
-      const focusedIndex = Math.max(0, activeSims.findIndex((item) => item.truckId === simState.focusTruckId));
+      let routeClock = simState.elapsedMs;
+      let focusedIndex = 0;
+      while (focusedIndex < routeDurations.length - 1 && routeClock >= routeDurations[focusedIndex]) {
+        routeClock -= routeDurations[focusedIndex];
+        focusedIndex += 1;
+      }
+      const localRouteMs = routeClock;
       const focusedTruck = activeSims[focusedIndex] || null;
       const activeItem = focusedTruck ? { sim: focusedTruck, seqIdx: focusedIndex } : null;
 
@@ -657,8 +625,7 @@ window.LogiRoute = window.LogiRoute || {};
 
       if (activeItem) {
         const ts = activeItem.sim;
-        const localMs = (simState.elapsedMs + focusedIndex * 1150) % ts.totalDurationMs;
-        const st = evaluateTruckState(ts, localMs, "active");
+        const st = evaluateTruckState(ts, localRouteMs, "active");
 
         // Update HUD banner
         const hudText = document.getElementById("hud-route-text");
@@ -677,6 +644,7 @@ window.LogiRoute = window.LogiRoute || {};
         const focusCurrent = document.getElementById("focus-current");
         const focusNext = document.getElementById("focus-next");
         const focusDistance = document.getElementById("focus-distance");
+        const focusLegDistance = document.getElementById("focus-leg-distance");
         const focusCost = document.getElementById("focus-cost");
         const focusFrom = document.getElementById("focus-from");
         const focusTo = document.getElementById("focus-to");
@@ -687,6 +655,9 @@ window.LogiRoute = window.LogiRoute || {};
         if (focusCurrent) focusCurrent.textContent = st.currentLocationText;
         if (focusNext) focusNext.textContent = st.nextLocationText;
         if (focusDistance) focusDistance.innerHTML = `${formatNumber(ts.distance)} <span>KM</span>`;
+        if (focusLegDistance) focusLegDistance.textContent = st.activeSeg?.type === "move"
+          ? `${formatNumber(st.activeSeg.distKm)} km`
+          : "At stop";
         if (focusCost) focusCost.textContent = `${CURRENCY} ${formatNumber(ts.cost)}`;
         if (focusFrom) focusFrom.textContent = ts.route.length ? warehouseNameOf(ts.route[0]) : "Dispatch Hub";
         if (focusTo) focusTo.textContent = ts.route.length ? warehouseNameOf(ts.route[ts.route.length - 1]) : "-";
@@ -754,48 +725,6 @@ window.LogiRoute = window.LogiRoute || {};
           }
         }
       }
-
-      // Keep every other truck moving on its own route while the side card follows the selected truck.
-      truckSims.forEach((ts, index) => {
-        if (!ts.hasRoute || ts.truckId === focusedTruck?.truckId) return;
-        const localMs = (simState.elapsedMs + index * 1150) % ts.totalDurationMs;
-        const st = evaluateTruckState(ts, localMs, "active");
-        if (st.activeEdge) {
-          const key = roadKeyFor(st.activeEdge[0], st.activeEdge[1]);
-          const activeRoad = document.getElementById(`active-road-${key}`);
-          if (activeRoad) {
-            activeRoad.style.display = "";
-            activeRoad.style.setProperty("--active-color", ts.color);
-          }
-        }
-        st.visitedNodes.forEach((id) => document.getElementById(`wh-node-${id}`)?.classList.add("is-visited"));
-        [st.nextNodeId, st.activeNodeId].filter((id) => id !== null).forEach((id) => {
-          const node = document.getElementById(`wh-node-${id}`);
-          if (node) {
-            node.classList.add(id === st.activeNodeId ? "is-active" : "is-next");
-            node.style.setProperty("--active-color", ts.color);
-          }
-        });
-        const svgTruck = document.getElementById(`svg-truck-${ts.truckId}`);
-        if (!svgTruck || !st.activeSeg) return;
-        let tx = 0, ty = 0, flipLeft = false;
-        if (st.activeSeg.type === "dwell") {
-          const pt = nodeCoords.get(st.activeSeg.stopNode) || { x: 115, y: 300 };
-          tx = pt.x; ty = pt.y - 4;
-        } else {
-          const pA = nodeCoords.get(st.activeSeg.fromNode) || { x: 115, y: 300 };
-          const pB = nodeCoords.get(st.activeSeg.toNode) || { x: 115, y: 300 };
-          const ease = st.segProgress < .5 ? 2 * st.segProgress * st.segProgress : 1 - Math.pow(-2 * st.segProgress + 2, 2) / 2;
-          tx = pA.x + (pB.x - pA.x) * ease;
-          ty = pA.y + (pB.y - pA.y) * ease;
-          flipLeft = pB.x < pA.x;
-        }
-        svgTruck.style.display = "";
-        svgTruck.setAttribute("transform", `translate(${tx.toFixed(1)},${ty.toFixed(1)})`);
-        svgTruck.classList.toggle("is-paused", !st.moving || !simState.playing);
-        const body = svgTruck.querySelector(".graph-truck-body");
-        if (body) body.setAttribute("transform", flipLeft ? "translate(36,-28) scale(-1,1)" : "translate(-36,-28)");
-      });
 
       rafId = requestAnimationFrame(frame);
     }

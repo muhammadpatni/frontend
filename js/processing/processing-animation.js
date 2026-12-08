@@ -3,7 +3,7 @@
    1. Truck arrives -> Driver (Person 2 / #B) exits cab
    2. Hit 1 (Container): Person 1 (#A) thinks until Container API responds -> loads boxes
    3. Hit 2 (Warehouse): Person 2 (#B) thinks until Warehouse API responds -> map appears in hand!
-   4. Hit 3 (route hand-off): Map leaves hand -> truck departs in 3s; DB commit happens on the shipment map
+   4. Hit 3 (commit): Commit inventory and calculate routes before the truck departs
 ============================================================================ */
 const CONFIG = {
   truckArrive: 3.2,   // truck right -> left
@@ -25,8 +25,8 @@ let activeAnimation;
 window.waitForProcessingAnimation = () => activeAnimation;
 
 const setStatus = (text) => {
-  // Keep the processing screen focused on the animation; pipeline details are
-  // shown in the output views instead of as changing messages here.
+  const status = document.getElementById("st");
+  if (status) status.textContent = text;
 };
 
 function fit() {
@@ -215,10 +215,10 @@ async function start() {
 
       if (warehouseRes.ok) {
         // Warehouse hit finished -> map immediately appears in Person 2's hand!
-        setStatus("Warehouse plan ready — route map in hand! Preparing truck return (Hit 3/3)...");
+        setStatus("Warehouse plan ready - committing shipment and calculating shortest routes...");
         B.classList.add("holdmap");
 
-        // 6) Hit 3: Finish the route hand-off while the map is in hand.
+        // 6) Hit 3: commit inventory and calculate routes during processing.
         const [commitRes] = await Promise.all([
           pipeline.runCommitHit(),
           sl(c.mapRevealWait)
@@ -227,7 +227,7 @@ async function start() {
         // Map leaves hand -> driver walks into truck -> truck departs in 3 seconds
         B.classList.remove("holdmap");
         await sl(0.25);
-        setStatus(commitRes.ok ? "Routes ready — return trucks from the shipment map..." : "Route hand-off failed — departing in 3s...");
+        setStatus(commitRes.ok ? "Shipment committed - shortest routes ready. Departing..." : `Commit failed: ${commitRes.result?.Message || "Error"} - departing...`);
       } else {
         setStatus(`Warehouse failed: ${warehouseRes.result?.Message || "Error"} — departing...`);
         await sl(0.8);

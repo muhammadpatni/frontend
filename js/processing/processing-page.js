@@ -118,13 +118,27 @@ window.LogiRoute = window.LogiRoute || {};
       return { ok: false, result: { Success: false, Status: "WarehouseResultMissing", Message: "Warehouse result missing." } };
     }
 
-    // /Warehouse has already built the route plan. Commit only when the user returns
-    // the trucks from the shipment map.
-    commitResult = null;
-    sessionStorage.removeItem(STORAGE_KEYS.COMMIT_RESULT);
-    updatePipe("pipe-3", "is-done", "Routes ready — commit from the shipment map", "Ready");
-    saveResults();
-    return { ok: true, pending: true, result: warehouseResult };
+    const t0 = performance.now();
+    updatePipe("pipe-3", "is-active", "Committing shipment and calculating routes...", "Running...");
+    try {
+      commitResult = await LR.api.commitAndRoute(warehouseResult);
+      const ok = Boolean(commitResult?.Success ?? commitResult?.success);
+      if (!ok) throw Object.assign(
+        new Error(commitResult?.Message || commitResult?.message || "The database did not confirm the shipment commit."),
+        { body: commitResult }
+      );
+
+      const ms = commitResult?.ExecutionMilliseconds ?? commitResult?.executionMilliseconds ?? Math.round(performance.now() - t0);
+      updatePipe("pipe-3", "is-done", "Shipment committed; shortest routes are ready", `${ms} ms`);
+      saveResults();
+      return { ok: true, result: commitResult };
+    } catch (err) {
+      const ms = Math.round(performance.now() - t0);
+      commitResult = responseFailure(err, "CommitFailed", "Shipment commit failed.");
+      updatePipe("pipe-3", "is-fail", commitResult.Message, `${ms} ms`);
+      saveResults();
+      return { ok: false, result: commitResult };
+    }
   }
 
   function finishAndRedirect() {

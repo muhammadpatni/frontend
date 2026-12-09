@@ -361,7 +361,7 @@ window.LogiRoute = window.LogiRoute || {};
       <g class="graph-truck-inner">
         <g class="graph-truck-body" transform="translate(-36,-28)">
           <!-- Ground Shadow -->
-          <ellipse cx="36" cy="31" rx="34" ry="5" fill="rgba(0,0,0,0.45)"/>
+          <ellipse cx="36" cy="31" rx="34" ry="5" fill="rgba(71,85,105,0.18)"/>
           <!-- Cargo / Bus Body -->
           <rect x="2" y="5" width="44" height="22" rx="4" fill="#1E293B" stroke="${color}" stroke-width="2"/>
           <!-- Side Windows / Ribs -->
@@ -376,8 +376,8 @@ window.LogiRoute = window.LogiRoute || {};
           <polygon points="68,20 88,13 88,28 68,25" fill="rgba(253,224,71,0.28)"/>
           <circle cx="66.5" cy="22.5" r="2" fill="#FEF08A"/>
           <!-- Rotating Wheels -->
-          <g class="graph-truck-wheel" transform="translate(15,28)"><circle r="5.5" fill="#090D14" stroke="#94A3B8" stroke-width="2"/><circle r="2" fill="#E2E8F0"/></g>
-          <g class="graph-truck-wheel" transform="translate(56,28)"><circle r="5.5" fill="#090D14" stroke="#94A3B8" stroke-width="2"/><circle r="2" fill="#E2E8F0"/></g>
+          <g transform="translate(15,28)"><g class="graph-truck-wheel"><circle r="5.5" fill="#090D14" stroke="#94A3B8" stroke-width="2"/><circle r="2" fill="#E2E8F0"/></g></g>
+          <g transform="translate(56,28)"><g class="graph-truck-wheel"><circle r="5.5" fill="#090D14" stroke="#94A3B8" stroke-width="2"/><circle r="2" fill="#E2E8F0"/></g></g>
         </g>
         <g transform="translate(0,-38)">
           <rect class="graph-truck-tag-bg" x="-58" y="-10" width="116" height="18" rx="9" style="--truck-color:${color}"/>

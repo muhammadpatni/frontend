@@ -58,7 +58,7 @@ function person(id, shirt, hair) {
 const wheel = (x) =>
   `<g transform="translate(${x} 102)"><g class="wheel"><circle r="18" fill="#0B1118" stroke="#4A5B72" stroke-width="2.5"/><circle r="9" fill="#94a3b8"/><path d="M-9 0H9M0-9V9" stroke="#475569" stroke-width="2"/></g></g>`;
 
-const truckHTML = `<div id="truck">
+const truckHTML = `<div id="truck"><div class="truck-visual">
   <svg class="tb" viewBox="0 0 280 130" width="280" height="130"><rect x="95" y="40" width="182" height="52" rx="5" fill="#94a3b8"/></svg>
   <div id="tl"></div>
   <svg class="tf" viewBox="0 0 280 130" width="280" height="130">
@@ -67,7 +67,7 @@ const truckHTML = `<div id="truck">
     <rect x="80" y="24" width="8" height="44" rx="2" fill="#475569"/>
     <path d="M10 90V52Q10 42 20 38L56 30Q66 28 72 38L92 66V90Z" fill="#f97316"/>
     <path d="M26 50L56 44L74 64H26Z" fill="#bae6fd"/><path d="M52 66V88" stroke="#c2410c" stroke-width="2"/>
-    <rect x="8" y="72" width="7" height="10" rx="2" fill="#fde047"/>${wheel(52)}${wheel(225)}</svg></div>`;
+    <rect x="8" y="72" width="7" height="10" rx="2" fill="#fde047"/>${wheel(52)}${wheel(225)}</svg></div></div>`;
 
 const PILE = [[102, 142], [81, 106], [123, 106], [60, 70], [102, 70], [144, 70]];
 
@@ -125,10 +125,10 @@ async function start() {
     const pipeline = window.LogiRoute && window.LogiRoute.processingPipeline;
     if (!pipeline) throw new Error("Processing pipeline not loaded.");
 
-    // 1) Truck arrives right -> left
+    // 1) Truck arrives from the right, facing and travelling left.
     await sl(0.05);
     truck.classList.add("rolling");
-    const smoke = setInterval(() => puff(truck.offsetLeft + 84, TRUCK_TOP + 18, 14, 40, -26), 220);
+    const smoke = setInterval(() => puff(truck.offsetLeft + 238, TRUCK_TOP + 18, 14, 40, -26), 220);
     timers.push(smoke);
     truck.style.transition = `left ${c.truckArrive}s cubic-bezier(.2,.7,.25,1)`;
     truck.style.left = TL + "px";
@@ -237,15 +237,17 @@ async function start() {
       await sl(0.8);
     }
 
-    // 7) Driver returns to cab and truck departs in exactly 3 seconds
+    // 7) Turn the truck around, then send it back toward the side it entered from.
     B.classList.remove("holdmap", "left");
-    await walk(B, TL + 42, 70, c.driverReturn);
+    truck.classList.add("is-facing-right");
+    await sl(0.35);
+    await walk(B, TL + 202, 70, c.driverReturn);
     B.style.opacity = 0;
 
     setStatus("Truck departing (3s)...");
     truck.style.setProperty("--ws", ".45s");
     truck.classList.add("rolling");
-    const departureSmoke = setInterval(() => puff(truck.offsetLeft + 84, TRUCK_TOP + 18, 14, 40, -26), 220);
+    const departureSmoke = setInterval(() => puff(truck.offsetLeft + 42, TRUCK_TOP + 18, 14, -40, -26), 220);
     timers.push(departureSmoke);
     truck.style.transition = `left ${c.truckDepart}s cubic-bezier(.2,.7,.25,1)`;
     truck.style.left = "1100px";

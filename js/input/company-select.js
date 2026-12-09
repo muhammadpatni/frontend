@@ -79,14 +79,20 @@ window.LogiRoute = window.LogiRoute || {};
       if (!isOpen) return;
       const rect = control.getBoundingClientRect();
       const gap = 6;
+      const viewportPadding = 8;
+      const menuWidth = Math.min(
+        Math.max(rect.width, 280),
+        Math.max(0, window.innerWidth - viewportPadding * 2)
+      );
       const below = window.innerHeight - rect.bottom - gap - 10;
       const above = rect.top - gap - 10;
       const placeAbove = below < 230 && above > below;
       const available = Math.max(150, Math.min(420, placeAbove ? above : below));
       menu.style.position = "fixed";
-      menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - Math.min(rect.width, 360) - 8))}px`;
+      menu.style.minWidth = "0";
+      menu.style.left = `${Math.max(viewportPadding, Math.min(rect.left, window.innerWidth - menuWidth - viewportPadding))}px`;
       menu.style.right = "auto";
-      menu.style.width = `${Math.min(rect.width, window.innerWidth - 16)}px`;
+      menu.style.width = `${menuWidth}px`;
       menu.style.top = `${placeAbove ? Math.max(8, rect.top - available - gap) : rect.bottom + gap}px`;
       menu.style.maxHeight = `${available}px`;
       optionsEl.style.maxHeight = `${Math.max(100, available - 52)}px`;
